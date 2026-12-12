@@ -1,0 +1,9 @@
+{
+  "locked": ["English", "Chinese (Simplified)"],
+  "full": [
+    "English", "Russian", "Ukrainian", "Czech", "Polish", "Hungarian", "German",
+    "French", "Italian", "Spanish", "Portuguese", "Dutch", "Danish", "Norwegian",
+    "Finnish", "Swedish", "Turkish", "Greek", "Arabic", "Hebrew",
+    "Chinese (Simplified)", "Chinese (Traditional)", "Japanese", "Korean", "Thai"
+  ]
+}

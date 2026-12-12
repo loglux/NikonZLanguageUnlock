@@ -1,25 +1,29 @@
 # NikonZLanguageUnlock
 
 ## What this is
-A WinForms + PowerShell + Python GUI that drives the Nikon Z50 menu-language unlock as a step-by-step
-wizard. Self-contained: its own PTP backend (`app/unlock.py`) and its own `.venv`. No firmware is
-flashed - only the language flag at config-block offset 16.
+A cross-platform Python terminal app (Textual) that unlocks the full menu-language list on China-region
+Nikon Z bodies (EXPEED 6) over USB/PTP. No firmware is flashed — only the language flag at config-block
+offset 16. Self-contained: its own `.venv`, its own PTP backend.
 
 ## Layout
-- `app/unlock-gui.ps1` - the GUI. Single source of style in the `$T`/`$F` tables; styled control
-  factories (`New-Card`, `Add-Step`, `Set-Step`, `New-Button`). `-Demo`/`-Screenshot` like the sibling
-  tools. Backend calls go through `Invoke-Unlock` to the project's own `.venv` python + `app/unlock.py`.
-- `app/z50lib.ps1` - pure helpers (no WinForms/IO): `ConvertFrom-Z50Info`, `ConvertFrom-Z50Read`,
-  `Get-Z50LanguageSet`. Keep logic that can be unit-tested here, not in the GUI.
-- `tests/z50lib.Tests.ps1` - Pester tests for the pure helpers.
-- `lint.ps1`, `PSScriptAnalyzerSettings.psd1`, `pyproject.toml` - quality gate.
+- `app/unlock-tui.py` — the Textual UI. Reuses `unlock.py`'s `Camera` class directly (no shelling).
+  Device I/O runs in worker threads (`@work(thread=True)`). Has `--demo`/`--screenshot` modes.
+- `app/unlock.py` — PTP backend (find_camera, Camera, read_config, write_flag, commit, …). A cleaned,
+  English-only rework of the upstream tool; MIT, see `THIRD_PARTY_NOTICES.md`. Not a fork.
+- `app/z50data.py` — shared pure logic: `language_set(flag, staged)`, constants. Reads
+  `app/languages.json`.
+- `app/languages.json` — the one language list (locked / full). Single source of truth.
+- `tests/test_z50data.py` — pytest for the pure logic.
+- `check.py` — ruff + pytest. `run.bat` / `run.sh` — bootstrap the venv and launch.
 
 ## Conventions
-- Never style a control ad-hoc; add to `$T`/`$F` or a factory.
-- New pure logic goes in `z50lib.ps1` with a test; the GUI stays a thin shell over it.
-- Commit/Revert must stay guarded (confirmation dialog + `-AllowCommit`).
-- Run `lint.ps1` and `Invoke-Pester tests` before calling a change done.
+- New pure logic goes in `z50data.py` with a pytest; the UI stays a thin shell over it.
+- The language list lives only in `languages.json` — never hardcode it elsewhere.
+- Commit/Revert must stay guarded: confirm dialog **and** `--allow-commit`.
+- Run `python check.py` before calling a change done (ruff clean + tests pass).
+- Keep stdout of `unlock.py` machine-readable; diagnostics go to stderr.
 
 ## Backend facts (confirmed by research)
-- Config block 131068 bytes (0x1FFFC); language flag at offset 16 (0x00 locked, 0x01 unlocked);
-  write counter at 0x1FFF8. Flag 1 exposes the full European/Asian/Arabic/Hebrew set.
+Config block 131068 bytes (0x1FFFC); language flag at offset 16 (0x00 locked, 0x01 unlocked); write
+counter at 0x1FFF8. Flag 1 exposes the full European/Asian/Arabic/Hebrew set. Confirmed on Z 50 V2.60;
+upstream tested Z 5 and Z fc.

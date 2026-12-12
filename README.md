@@ -1,94 +1,84 @@
-# Nikon Z50 Language Unlock (GUI)
+# Nikon Z Language Unlock
 
-A small WinForms + PowerShell + Python desktop tool that walks the Nikon Z50 menu-language unlock
-as a step-by-step wizard: it reads the camera live over USB (PTP), shows the config block and the
-language flag at offset 16, lists which menu languages that flag exposes, and lets you stage,
-commit or revert the change. **The firmware is never touched** - only one byte in the settings block.
+A small **cross-platform terminal app** (Textual) that unlocks the full menu-language list on
+China-region Nikon Z bodies (EXPEED 6: Z 5, Z fc, Z 50, Z 30 …) over USB. It reads the camera live,
+shows the config block and the language flag at offset 16, lists the languages that flag exposes, and
+lets you stage, commit or revert the change. **The firmware is never touched** — only one byte in the
+settings block.
 
-The project is self-contained: it ships its own PTP backend (`app/unlock.py`, a cleaned English-only
-rework of the upstream tool - see `THIRD_PARTY_NOTICES.md`) and its own Python venv. Nothing about the
-camera is hardcoded; the model, firmware and flag are read every refresh.
+Pure Python, runs in a terminal on Linux, macOS and Windows.
 
 ## Preview
 
-Rendered from the GUI's `-Demo` mode (no camera needed).
+![Nikon Z Language Unlock — TUI](docs/preview/tui.jpg)
 
-| Locked (China region) | Staged (preview) | Unlocked (full set) |
-| --- | --- | --- |
-| ![locked](docs/preview/locked.png) | ![staged](docs/preview/staged.png) | ![unlocked](docs/preview/unlocked.png) |
+## How it works
 
-## What it shows
-
-- **Analysis** - a live checklist: camera connected -> model/firmware -> config block read ->
-  language flag -> backup saved, each with a status glyph.
-- **Config block** - block size (131068 bytes), flag [offset 16] (0x00 locked / 0x01 unlocked),
-  and the write counter.
-- **Menu languages** - the set the current flag exposes (Chinese + English when locked; the full
-  European/Asian/Arabic/Hebrew set when unlocked).
-
-## Actions
-
-| Button | What it does |
-| --- | --- |
-| Info | `unlock.py info` - model and firmware |
-| Read backup | `unlock.py read` - saves the config block to `backup.bin` |
-| Enable (stage) | `unlock.py enable` - stages flag 0x01 without saving (preview in the menu) |
-| Commit | `unlock.py enable --commit` - writes it permanently (asks to confirm) |
-| Revert | `unlock.py disable --commit` - restores the locked set (asks to confirm) |
-
-Commit and Revert write to the camera. They always ask for confirmation, and a real write also
-requires launching with `-AllowCommit`.
-
-## Setup (once)
-
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-On Windows the camera must be bound to WinUSB with Zadig; on Linux/macOS libusb is enough.
+- `app/unlock.py` talks to the camera over **PTP (USB)** with pyusb — nothing about the camera is
+  hardcoded; the model, firmware and flag are read every refresh.
+- The flag at config-block offset 16 is the switch: `0x00` exposes only Chinese + English, `0x01`
+  exposes the full European / Asian / Arabic / Hebrew set.
+- `Enable` stages the flag without saving (preview in the menu); `Commit` writes it permanently;
+  `Revert` restores the locked set. `Commit`/`Revert` ask for confirmation and need `--allow-commit`.
 
 ## Run it
 
-```powershell
-# preview with sample data, no camera:
-pwsh -NoProfile -File app\unlock-gui.ps1 -Demo -DemoState unlocked
+**One command** (first run creates the venv and installs dependencies, later runs just launch):
 
-# against a real camera:
-pwsh -NoProfile -File app\unlock-gui.ps1
-# to allow a real commit/revert:
-pwsh -NoProfile -File app\unlock-gui.ps1 -AllowCommit
+- Windows: double-click **`run.bat`**
+- Linux / macOS: **`./run.sh`**
+
+**Manual:**
+
+```sh
+py -3 -m venv .venv                                   # Windows (use python3 on Linux/macOS)
+.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python app/unlock-tui.py               # add --allow-commit to permit writes
 ```
 
-Render previews:
+Preview without a camera: `app/unlock-tui.py --demo --state unlocked` (states: locked, staged,
+unlocked, notfound). On Windows the camera must be bound to WinUSB with Zadig; on Linux/macOS libusb
+is enough.
 
-```powershell
-app\unlock-gui.ps1 -Demo -DemoState locked   -Screenshot docs\preview\locked.png
-app\unlock-gui.ps1 -Demo -DemoState unlocked -Screenshot docs\preview\unlocked.png
-```
+## Controls
+
+Keys **i** Info · **r** Read backup · **e** Enable · **c** Commit · **v** Revert · **F5** Refresh ·
+**q** Quit — or click the on-screen buttons.
 
 ## Quality
 
-- **Lint:** `pwsh -NoProfile -File lint.ps1` - PSScriptAnalyzer on the PowerShell and ruff on the
-  Python (`app/unlock.py` and the helpers).
-- **Tests:** `Invoke-Pester tests` - covers the pure helpers in `app/z50lib.ps1` (output parsing and
-  the flag -> language-set mapping).
+```sh
+python check.py        # ruff + pytest
+```
+
+Dev tools are in `requirements-dev.txt` (ruff, pytest). Tests cover the pure data logic in
+`app/z50data.py`.
 
 ## Layout
 
 ```
-app/unlock-gui.ps1   WinForms GUI (theme, checklist, cards, actions)
-app/z50lib.ps1       pure helpers: parse unlock.py output, map flag -> languages
-app/unlock.py        PTP backend (cleaned English-only rework; MIT, see THIRD_PARTY_NOTICES.md)
-tests/               Pester tests for z50lib
-docs/preview/        rendered screenshots
-requirements.txt     pyusb, libusb-package  (install into .venv)
-lint.ps1             PSScriptAnalyzer + ruff
+app/unlock-tui.py   Textual terminal UI
+app/unlock.py       PTP backend (cleaned English-only rework; MIT, see THIRD_PARTY_NOTICES.md)
+app/z50data.py      shared data: flag -> language set (reads languages.json)
+app/languages.json  the one language list, shared by everything
+tests/              pytest for z50data
+run.bat / run.sh    bootstrap the venv and launch
+check.py            ruff + pytest
+requirements*.txt   runtime and dev dependencies
 ```
+
+## Credits
+
+This is **not a fork**. `app/unlock.py` is a cleaned, English-only rework of `unlock.py` from
+[PuzzleFF/nikon-z-region-unlock](https://github.com/PuzzleFF/nikon-z-region-unlock) (MIT), which
+itself implements the method from
+[summershrimp/NikonUnlock](https://github.com/summershrimp/NikonUnlock). The full licence notice is in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Safety
 
 - The firmware is never flashed; only the one byte at offset 16 changes.
-- Read a backup before committing. The read is masked, so `backup.bin` is for comparison,
-  not a full restore image.
-- Commit/Revert increment the camera's write counter at 0x1FFF8.
+- Read a backup before committing. The read is masked, so `backup.bin` is for comparison, not a full
+  restore image.
+- Commit / Revert increment the camera's write counter at `0x1FFF8`.
+- Modifying camera configuration is at your own risk.

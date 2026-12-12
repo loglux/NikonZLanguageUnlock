@@ -1,8 +1,4 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
-import z50data  # noqa: E402
+from nzlang import z50data
 
 
 def test_locked_set():

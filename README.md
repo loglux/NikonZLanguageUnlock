@@ -35,24 +35,28 @@ The whole flow, from the TUI's `--demo` mode.
 - `Enable` stages the flag without saving (preview in the menu); `Commit` writes it permanently;
   `Revert` restores the locked set. `Commit`/`Revert` ask for confirmation and need `--allow-commit`.
 
-## Run it
+## Install & run
 
-**One command** (first run creates the venv and installs dependencies, later runs just launch):
+```sh
+pipx install nzlang                                                # from PyPI
+pipx install git+https://github.com/loglux/NikonZLanguageUnlock    # or straight from source
+```
+
+then:
+
+```sh
+nzlang                 # read the camera
+nzlang --allow-commit  # also permit Commit / Revert writes
+```
+
+**From a clone, one command** (first run makes a venv, installs the package, and launches):
 
 - Windows: double-click **`run.bat`**
 - Linux / macOS: **`./run.sh`**
 
-**Manual:**
-
-```sh
-py -3 -m venv .venv                                   # Windows (use python3 on Linux/macOS)
-.venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python app/unlock-tui.py               # add --allow-commit to permit writes
-```
-
-Preview without a camera: `app/unlock-tui.py --demo --state unlocked` (states: locked, staged,
-unlocked, asleep, notfound). On Windows it uses the camera's native driver — just plug in and switch
-the camera on, no Zadig. Linux/macOS use libusb.
+Preview without a camera: `nzlang --demo --state unlocked` (states: locked, staged, unlocked,
+asleep, notfound). On Windows it uses the camera's native driver — just plug in and switch the camera
+on, no Zadig. Linux/macOS use libusb.
 
 ## Controls
 
@@ -65,27 +69,27 @@ Function keys (work on any keyboard layout): **F1** Info · **F2** Read backup �
 python check.py        # ruff + pytest
 ```
 
-Dev tools are in `requirements-dev.txt` (ruff, pytest). Tests cover the pure data logic in
-`app/z50data.py`.
+Install the dev tools with `pip install -e .[dev]`. Tests cover the pure data logic in
+`nzlang/z50data.py`.
 
 ## Layout
 
 ```
-app/unlock-tui.py   Textual terminal UI
-app/backend.py      picks the transport (WPD on Windows, USB elsewhere)
-app/wpd.py          Windows native-driver (WPD/MTP) transport (MIT; see THIRD_PARTY_NOTICES.md)
-app/unlock.py       USB (libusb) PTP backend (MIT; see THIRD_PARTY_NOTICES.md)
-app/z50data.py      shared data: flag -> language set (reads languages.json)
-app/languages.json  the one language list, shared by everything
-tests/              pytest for z50data
-run.bat / run.sh    bootstrap the venv and launch
-check.py            ruff + pytest
-requirements*.txt   runtime and dev dependencies
+nzlang/tui.py          Textual terminal UI (the `nzlang` command)
+nzlang/backend.py      picks the transport (WPD on Windows, USB elsewhere)
+nzlang/wpd.py          Windows native-driver (WPD/MTP) transport (MIT; see THIRD_PARTY_NOTICES.md)
+nzlang/unlock.py       USB (libusb) PTP backend (MIT; see THIRD_PARTY_NOTICES.md)
+nzlang/z50data.py      shared data: flag -> language set (reads languages.json)
+nzlang/languages.json  the one language list, shared by everything
+tests/                 pytest for z50data
+pyproject.toml         package metadata, dependencies, the `nzlang` command
+run.bat / run.sh       make a venv, install the package, and launch
+check.py               ruff + pytest
 ```
 
 ## Credits
 
-`app/unlock.py` is based on `unlock.py` from
+`nzlang/unlock.py` is based on `unlock.py` from
 [PuzzleFF/nikon-z-region-unlock](https://github.com/PuzzleFF/nikon-z-region-unlock) (MIT) — reworked
 here into a cleaned, English-only version. That project implements the method from
 [summershrimp/NikonUnlock](https://github.com/summershrimp/NikonUnlock). Full licence and attribution

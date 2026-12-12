@@ -21,7 +21,7 @@ import re
 import struct
 import time
 
-import z50data
+from . import z50data
 
 MTPEXT = "{4D545058-1A2E-4106-A357-771E0819FC56}"
 COMMON = "{F0422A9C-5DC8-4440-B5BD-5DF28835658A}"

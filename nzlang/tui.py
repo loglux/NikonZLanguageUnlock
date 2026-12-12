@@ -13,7 +13,6 @@ touched; only the language flag at config-block offset 16.
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 from textual import work
@@ -23,9 +22,7 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Label, RichLog, Static
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import backend  # noqa: E402
-import z50data  # noqa: E402
+from . import backend, z50data
 
 
 # ---------------------------------------------------------------------------

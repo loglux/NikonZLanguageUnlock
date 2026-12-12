@@ -9,10 +9,10 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-import z50data
+from . import z50data
 
 try:
-    import unlock as _usb  # pyusb / libusb backend (Linux/macOS/Windows+WinUSB)
+    from . import unlock as _usb  # pyusb / libusb backend (Linux/macOS)
 except SystemExit:
     _usb = None  # pyusb missing
 
@@ -22,7 +22,7 @@ BACKUP = "backup.bin"
 def _wpd_module():
     """Return the wpd module if WPD is usable and a Nikon is attached, else None."""
     try:
-        import wpd
+        from . import wpd
     except Exception:
         return None
     try:

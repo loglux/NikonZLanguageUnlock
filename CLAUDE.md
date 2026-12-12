@@ -5,21 +5,26 @@ A cross-platform Python terminal app (Textual) that unlocks the full menu-langua
 Nikon Z bodies (EXPEED 6) over USB/PTP. No firmware is flashed — only the language flag at config-block
 offset 16. Self-contained: its own `.venv`, its own PTP backend.
 
+Packaged as `nzlang` (PyPI dist, import package, and console command, all the same name);
+`pyproject.toml` defines deps and the `nzlang = nzlang.tui:main` entry point. Intra-package imports
+are relative (`from . import ...`).
+
 ## Layout
-- `app/unlock-tui.py` — the Textual UI. Calls `backend.*` only. Device I/O runs in worker threads
-  (`@work(thread=True)`). Has `--demo`/`--screenshot` modes; states include `asleep`.
-- `app/backend.py` — transport selection + uniform API (`read_status`, `apply_flag`, `save_backup`,
+- `nzlang/tui.py` — the Textual UI and `main()` entry. Calls `backend.*` only. Device I/O runs in
+  worker threads (`@work(thread=True)`). Has `--demo`/`--screenshot` modes; states include `asleep`.
+- `nzlang/backend.py` — transport selection + uniform API (`read_status`, `apply_flag`, `save_backup`,
   `backend_name`). Prefers WPD on Windows, falls back to USB. The only module the UI imports for I/O.
-- `app/wpd.py` — Windows native-driver transport (WPD/MTP via comtypes); no WinUSB/Zadig. `WpdCamera`
+- `nzlang/wpd.py` — Windows native-driver transport (WPD/MTP via comtypes); no WinUSB/Zadig. `WpdCamera`
   ported from summershrimp/NikonUnlock (MIT, see `THIRD_PARTY_NOTICES.md`); ops mirror `unlock.py`.
-  A denied service-mode entry (0x200F) is reported as "camera off/asleep".
-- `app/unlock.py` — USB/libusb PTP backend (find_camera, Camera, read_config, write_flag, commit, …).
+  `_run_sta` CoInitializes COM on the calling thread (Textual workers need it). A denied service-mode
+  entry (0x200F) is reported as "camera off/asleep".
+- `nzlang/unlock.py` — USB/libusb PTP backend (find_camera, Camera, read_config, write_flag, commit, …).
   Based on PuzzleFF/nikon-z-region-unlock (MIT), cleaned English-only; see `THIRD_PARTY_NOTICES.md`.
-- `app/z50data.py` — shared pure logic: `language_set(flag, staged)`, constants. Reads
-  `app/languages.json`.
-- `app/languages.json` — the one language list (locked / full). Single source of truth.
+- `nzlang/z50data.py` — shared pure logic: `language_set(flag, staged)`, `parse_device_info`, constants.
+  Reads `nzlang/languages.json`.
+- `nzlang/languages.json` — the one language list (locked / full). Single source of truth.
 - `tests/test_z50data.py` — pytest for the pure logic.
-- `check.py` — ruff + pytest. `run.bat` / `run.sh` — bootstrap the venv and launch.
+- `check.py` — ruff + pytest. `run.bat` / `run.sh` — make a venv, `pip install -e .`, and launch.
 
 ## Conventions
 - New pure logic goes in `z50data.py` with a pytest; the UI stays a thin shell over it.

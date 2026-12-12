@@ -10,6 +10,6 @@ def run(args: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    rc_lint = run(["ruff", "check", "app", "tests"])
+    rc_lint = run(["ruff", "check", "nzlang", "tests"])
     rc_test = run(["pytest", "-q"])
     sys.exit(rc_lint or rc_test)

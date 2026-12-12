@@ -1,7 +1,52 @@
-# Ruff config for any Python in this project, and for ruff-checking the upstream unlock.py via lint.ps1.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nzlang"
+version = "1.0.0"
+description = "Unlock the full menu-language list on China-region Nikon Z cameras (EXPEED 6) over USB."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Vladislav Sorokin" }]
+keywords = [
+    "nikon", "nikon z", "z50", "z5", "zfc", "z30",
+    "language", "menu language", "unlock", "china region", "ptp", "tui",
+]
+classifiers = [
+    "Environment :: Console",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics :: Capture :: Digital Camera",
+]
+dependencies = [
+    "pyusb>=1.2",
+    "libusb-package>=1.0",
+    "textual>=1.0",
+    "comtypes>=1.4; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.5", "pytest>=8"]
+
+[project.scripts]
+nzlang = "nzlang.tui:main"
+
+[project.urls]
+Homepage = "https://github.com/loglux/NikonZLanguageUnlock"
+Issues = "https://github.com/loglux/NikonZLanguageUnlock/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["nzlang"]
+
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

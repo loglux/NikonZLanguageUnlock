@@ -1,4 +1,0 @@
-pyusb>=1.2
-libusb-package>=1.0
-textual>=1.0
-comtypes>=1.4; sys_platform == "win32"

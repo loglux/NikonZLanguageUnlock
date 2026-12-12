@@ -9,3 +9,8 @@ __pycache__/
 *.bin
 backup/
 logs/
+
+# packaging build artifacts
+build/
+dist/
+*.egg-info/

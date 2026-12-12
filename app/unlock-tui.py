@@ -172,14 +172,11 @@ class UnlockTUI(App):
 
         if s.get("asleep"):
             status.add_class("off")
-            status.update("●  CAMERA ASLEEP OR OFF  -  switch it on, then press Refresh (F5)")
-            self.query_one("#analysis", Static).update("\n".join([
-                step("ok", "Camera detected", f"{s.get('model', '?')} on USB"),
-                step("no", "Responding", "no reply - switch the camera on"),
-                step("wait", "Config block read", "-"),
-                step("wait", "Language flag [16]", "-"),
-                step("wait", "Backup saved", "-"),
-            ]))
+            status.update("●  CAMERA IS OFF OR ASLEEP  -  switch it on, then press F5")
+            self.query_one("#analysis", Static).update(
+                f"[#2ec96b]✓[/] [b]Camera detected[/]  [dim]{s.get('model', '?')} on USB[/]\n\n"
+                "[#f0b429]The camera is off or asleep, so its settings can't be read.[/]\n"
+                "Switch the camera on, then press [b]F5[/] to refresh.")
             self.query_one("#camera", Static).update(
                 f"Model       [b]{s.get('model', '?')}[/]\n"
                 f"Firmware    [b]{s.get('firmware', '?')}[/]\n"

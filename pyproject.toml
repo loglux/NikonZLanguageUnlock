@@ -1,0 +1,7 @@
+# Ruff config for any Python in this project, and for ruff-checking the upstream unlock.py via lint.ps1.
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]

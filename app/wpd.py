@@ -267,12 +267,28 @@ def _ok(resp):
     return rc == 0x2001 and (not params or params[0] == 0x2001)
 
 
+def _run_sta(func):
+    """Ensure COM is initialised on the calling thread, then run func.
+
+    Textual runs backend I/O on a worker thread where comtypes does not auto-init
+    COM, so WPD calls fail there unless we CoInitialize first. We do not
+    CoUninitialize: tearing COM down from these worker threads crashed the process,
+    and leaving it initialised for the thread's life is harmless.
+    """
+    import comtypes
+    try:
+        comtypes.CoInitialize()
+    except OSError:
+        pass  # already initialised on this thread
+    return func()
+
+
 def nikon_present():
-    """True if exactly the WPD stack is usable and a Nikon device is attached."""
+    """True if the WPD stack is usable and a Nikon device is attached."""
     if os.name != "nt":
         return False
     try:
-        ids = WpdCamera.devices()
+        ids = _run_sta(WpdCamera.devices)
     except Exception:
         return False
     return any("vid_04b0" in x.lower() for x in ids)
@@ -305,7 +321,7 @@ def _read_block(cam):
     return data
 
 
-def read_status():
+def _read_status_impl():
     """Return the same status dict the TUI uses, read over WPD."""
     with WpdCamera() as cam:
         info, _ = cam.read(0x1001, [])
@@ -333,7 +349,7 @@ def read_status():
     return s
 
 
-def write_flag(value, commit):
+def _write_flag_impl(value, commit):
     with WpdCamera() as cam:
         _enter_service(cam)
         try:
@@ -349,7 +365,7 @@ def write_flag(value, commit):
             _exit_service(cam)
 
 
-def save_backup(path):
+def _save_backup_impl(path):
     with WpdCamera() as cam:
         _enter_service(cam)
         try:
@@ -359,3 +375,16 @@ def save_backup(path):
     from pathlib import Path
     Path(path).write_bytes(block)
     return f"backup saved: {path} ({len(block)} bytes)"
+
+
+# Public entry points — always run the WPD work on a clean STA thread.
+def read_status():
+    return _run_sta(_read_status_impl)
+
+
+def write_flag(value, commit):
+    return _run_sta(lambda: _write_flag_impl(value, commit))
+
+
+def save_backup(path):
+    return _run_sta(lambda: _save_backup_impl(path))

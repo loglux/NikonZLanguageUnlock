@@ -39,6 +39,7 @@ def demo_status(state: str) -> dict:
         "connected": True, "model": "Z 50", "firmware": "V2.60", "usb": "04B0:0444",
         "block_size": z50data.BLOCK_SIZE, "flag": 0, "counter": 1,
         "staged": False, "backup": True, "battery": 85,
+        "transport": "MTP (native driver)",
     }
     if state == "staged":
         s["staged"] = True
@@ -178,7 +179,7 @@ class UnlockTUI(App):
             self.query_one("#camera", Static).update(
                 f"Model       [b]{s.get('model', '?')}[/]\n"
                 f"Firmware    [b]{s.get('firmware', '?')}[/]\n"
-                f"USB id      {s.get('usb') or '-'}")
+                f"Mode        {s.get('transport', '-')}")
             self.query_one("#config", Static).update("[dim]-[/]")
             self.query_one("#languages", Static).update("[dim]-[/]")
             return
@@ -215,6 +216,7 @@ class UnlockTUI(App):
         self.query_one("#camera", Static).update(
             f"Model       [b]{s.get('model', '?')}[/]\n"
             f"Firmware    [b]{s.get('firmware', '?')}[/]\n"
+            f"Mode        {s.get('transport', '-')}\n"
             f"USB id      {s.get('usb') or '-'}\n"
             f"Battery     {bat_txt}")
         self.query_one("#config", Static).update(

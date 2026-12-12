@@ -120,14 +120,17 @@ def _usb_backup(path: str) -> str:
 # ---- Uniform API: prefer WPD, fall back to USB ------------------------------
 def read_status() -> dict:
     w = _wpd_module()
-    s = None
     if w:
         try:
             s = w.read_status()
-        except Exception as exc:  # noqa: BLE001 - surface, then fall back to USB
+            if s.get("connected"):
+                s.setdefault("transport", "MTP (native driver)")
+        except Exception as exc:  # noqa: BLE001 - surface it in the status
             s = {"connected": False, "error": f"WPD: {exc}"}
-    if s is None:
+    else:
         s = _usb_status()
+        if s.get("connected"):
+            s["transport"] = "USB (libusb)"
     if s.get("connected"):
         s["backup"] = Path(BACKUP).exists()
     return s

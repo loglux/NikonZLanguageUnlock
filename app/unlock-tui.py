@@ -75,21 +75,15 @@ class UnlockTUI(App):
     TITLE = "Nikon Z Language Unlock"
     SUB_TITLE = "EXPEED 6 bodies  -  China-region -> full menu languages"
 
+    # Function keys: work on any keyboard layout. Actions are also clickable.
     BINDINGS = [
-        Binding("i", "info", "Info"),
-        Binding("r", "read", "Read backup"),
-        Binding("e", "enable", "Enable"),
-        Binding("c", "commit", "Commit"),
-        Binding("v", "revert", "Revert"),
+        Binding("f1", "info", "Info"),
+        Binding("f2", "read", "Read backup"),
+        Binding("f3", "enable", "Enable"),
+        Binding("f4", "commit", "Commit"),
+        Binding("f6", "revert", "Revert"),
         Binding("f5", "refresh", "Refresh"),
-        Binding("q", "quit", "Quit"),
-        # Cyrillic (ЙЦУКЕН) equivalents, so the keys work on a Russian layout too.
-        Binding("ш", "info", show=False),
-        Binding("к", "read", show=False),
-        Binding("у", "enable", show=False),
-        Binding("с", "commit", show=False),
-        Binding("м", "revert", show=False),
-        Binding("й", "quit", show=False),
+        Binding("f10", "quit", "Quit"),
     ]
 
     CSS = """

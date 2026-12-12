@@ -56,8 +56,8 @@ the camera on, no Zadig. Linux/macOS use libusb.
 
 ## Controls
 
-Keys **i** Info · **r** Read backup · **e** Enable · **c** Commit · **v** Revert · **F5** Refresh ·
-**q** Quit — or click the on-screen buttons.
+Function keys (work on any keyboard layout): **F1** Info · **F2** Read backup · **F3** Enable ·
+**F4** Commit · **F6** Revert · **F5** Refresh · **F10** Quit — or click the on-screen buttons.
 
 ## Quality
 

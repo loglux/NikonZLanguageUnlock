@@ -109,8 +109,9 @@ def _usb_backup(path: str) -> str:
         _usb.enter_service(cam)
         try:
             data = _usb.read_config(cam)
-            Path(path).write_bytes(data)
-            return f"backup saved: {path} ({len(data)} bytes)"
+            dest = Path(path).resolve()
+            dest.write_bytes(data)
+            return f"backup saved: {dest} ({len(data)} bytes)"
         finally:
             _usb.exit_service(cam)
     finally:

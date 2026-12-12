@@ -137,6 +137,8 @@ class UnlockTUI(App):
         self.query_one("#camera", Static).border_title = "Camera  (device)"
         self.query_one("#config", Static).border_title = "Config block"
         self.query_one("#languages", Static).border_title = "Menu languages  (exposed by the flag)"
+        self.query_one("#read", Button).tooltip = (
+            "Saves the config block to backup.bin in the folder you launched from")
         if self._demo:
             mode = f"demo ({self._demo})"
         else:
@@ -252,7 +254,7 @@ class UnlockTUI(App):
 
     def action_read(self) -> None:
         if self._demo:
-            self.log_line("demo: backup saved (131068 bytes)")
+            self.log_line(f"demo: backup -> {Path('backup.bin').resolve()} (131068 bytes)")
             return
         self._run_write(backend.save_backup, refresh=True)
 

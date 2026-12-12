@@ -377,8 +377,9 @@ def _save_backup_impl(path):
         finally:
             _exit_service(cam)
     from pathlib import Path
-    Path(path).write_bytes(block)
-    return f"backup saved: {path} ({len(block)} bytes)"
+    dest = Path(path).resolve()
+    dest.write_bytes(block)
+    return f"backup saved: {dest} ({len(block)} bytes)"
 
 
 # Public entry points — always run the WPD work on a clean STA thread.

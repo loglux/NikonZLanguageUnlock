@@ -18,6 +18,7 @@ from pathlib import Path
 
 from textual import work
 from textual.app import App, ComposeResult
+from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Label, RichLog, Static
@@ -75,13 +76,20 @@ class UnlockTUI(App):
     SUB_TITLE = "EXPEED 6 bodies  -  China-region -> full menu languages"
 
     BINDINGS = [
-        ("i", "info", "Info"),
-        ("r", "read", "Read backup"),
-        ("e", "enable", "Enable"),
-        ("c", "commit", "Commit"),
-        ("v", "revert", "Revert"),
-        ("f5", "refresh", "Refresh"),
-        ("q", "quit", "Quit"),
+        Binding("i", "info", "Info"),
+        Binding("r", "read", "Read backup"),
+        Binding("e", "enable", "Enable"),
+        Binding("c", "commit", "Commit"),
+        Binding("v", "revert", "Revert"),
+        Binding("f5", "refresh", "Refresh"),
+        Binding("q", "quit", "Quit"),
+        # Cyrillic (ЙЦУКЕН) equivalents, so the keys work on a Russian layout too.
+        Binding("ш", "info", show=False),
+        Binding("к", "read", show=False),
+        Binding("у", "enable", show=False),
+        Binding("с", "commit", show=False),
+        Binding("м", "revert", show=False),
+        Binding("й", "quit", show=False),
     ]
 
     CSS = """
@@ -168,10 +176,10 @@ class UnlockTUI(App):
 
         if s.get("asleep"):
             status.add_class("off")
-            status.update("●  CAMERA OFF / ASLEEP  -  switch it on, then press Refresh")
+            status.update("●  CAMERA ASLEEP OR OFF  -  switch it on, then press Refresh (F5)")
             self.query_one("#analysis", Static).update("\n".join([
                 step("ok", "Camera detected", f"{s.get('model', '?')} on USB"),
-                step("no", "Powered on", "off or asleep - switch it on"),
+                step("no", "Responding", "no reply - switch the camera on"),
                 step("wait", "Config block read", "-"),
                 step("wait", "Language flag [16]", "-"),
                 step("wait", "Backup saved", "-"),
@@ -204,7 +212,7 @@ class UnlockTUI(App):
             step(block_ok, "Config block read", f"{s.get('block_size', '-')} bytes"),
             step(flag_step[0], "Language flag [16]", flag_step[1]),
             step("ok" if s.get("backup") else "no", "Backup saved",
-                 "backup.bin present" if s.get("backup") else "no backup yet - Read first"),
+                 "backup.bin present" if s.get("backup") else "none yet - press Read backup"),
         ]))
         bat = s.get("battery")
         if bat is None:

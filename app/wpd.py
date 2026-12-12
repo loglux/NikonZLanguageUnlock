@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import ctypes as C
 import os
+import re
 import struct
 import time
 
@@ -328,6 +329,9 @@ def _read_status_impl():
         ident = z50data.parse_device_info(info)
         s = {"connected": True, "model": ident.get("model"),
              "firmware": ident.get("version"), "usb": None, "staged": False}
+        m = re.search(r"vid_([0-9a-f]{4})&pid_([0-9a-f]{4})", cam.device_id, re.I)
+        if m:
+            s["usb"] = f"{m.group(1).upper()}:{m.group(2).upper()}"
         try:
             bat, _ = cam.read(0x1015, [0x5001])  # GetDevicePropValue(BatteryLevel)
             s["battery"] = bat[0] if bat else None

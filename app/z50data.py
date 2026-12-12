@@ -20,3 +20,35 @@ LANG_FULL: list[str] = _DATA["full"]
 def language_set(flag: int, staged: bool = False) -> list[str]:
     """Languages the flag exposes: the full set when unlocked (flag 1) or staged."""
     return LANG_FULL if (flag == 1 or staged) else LANG_LOCKED
+
+
+def parse_device_info(data: bytes) -> dict:
+    """Parse a PTP GetDeviceInfo dataset into {manufacturer, model, version, serial}.
+
+    Returns an empty dict if the buffer is too short. Pure; works for data read
+    over either transport (USB or WPD).
+    """
+    import struct
+
+    if not data or len(data) < 12:
+        return {}
+    pos = 0
+
+    def take(n: int) -> bytes:
+        nonlocal pos
+        chunk = data[pos:pos + n]
+        pos += n
+        return chunk
+
+    def text() -> str:
+        n = take(1)[0] if pos < len(data) else 0
+        return take(n * 2).decode("utf-16-le", "replace").rstrip("\x00") if n else ""
+
+    take(8)          # StandardVersion, VendorExtensionID, VendorExtensionVersion
+    text()           # VendorExtensionDesc
+    take(2)          # FunctionalMode
+    for _ in range(5):  # Operations, Events, DeviceProps, Capture/Playback formats
+        n = struct.unpack("<I", take(4))[0]
+        take(n * 2)
+    keys = ("manufacturer", "model", "version", "serial")
+    return dict(zip(keys, (text() for _ in keys), strict=False))

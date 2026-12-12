@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Nikon Z Language Unlock - cross-platform terminal UI (Textual).
 
-Reuses the PTP backend in unlock.py (the Camera class) directly - no shelling out.
-The firmware is never touched; only the language flag at config-block offset 16.
+Talks to the camera through backend.py, which picks the transport: WPD (the native
+Windows driver, no Zadig) when usable, otherwise USB/libusb. The firmware is never
+touched; only the language flag at config-block offset 16.
 
     python app/unlock-tui.py                      # run against a real camera
     python app/unlock-tui.py --allow-commit       # permit Commit / Revert writes
-    python app/unlock-tui.py --demo [--state unlocked|staged|locked|notfound]
+    python app/unlock-tui.py --demo [--state unlocked|staged|locked|asleep|notfound]
     python app/unlock-tui.py --screenshot out.svg [--state ...]
 """
 from __future__ import annotations
 
 import argparse
-import struct
 import sys
 from pathlib import Path
 
@@ -23,18 +23,18 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Label, RichLog, Static
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import backend  # noqa: E402
 import z50data  # noqa: E402
 
-try:
-    import unlock as backend  # noqa: E402
-except SystemExit:
-    backend = None  # pyusb missing; demo mode still works
-
 
 # ---------------------------------------------------------------------------
-#  Status (a plain dict) - from the camera, or synthesised for demo mode
+#  Status (a plain dict) - from backend.read_status(), or synthesised for demo
 # ---------------------------------------------------------------------------
 def demo_status(state: str) -> dict:
+    if state == "notfound":
+        return {"connected": False}
+    if state == "asleep":
+        return {"connected": True, "asleep": True, "model": "Z 50", "firmware": "V2.60"}
     s = {
         "connected": True, "model": "Z 50", "firmware": "V2.60", "usb": "04B0:0444",
         "block_size": z50data.BLOCK_SIZE, "flag": 0, "counter": 1,
@@ -45,84 +45,7 @@ def demo_status(state: str) -> dict:
     elif state == "unlocked":
         s["flag"] = 1
         s["counter"] = 2
-    elif state == "notfound":
-        return {"connected": False}
     return s
-
-
-def read_status() -> dict:
-    """Query the camera live (blocking). Call from a worker thread."""
-    if backend is None:
-        return {"connected": False, "error": "pyusb not available"}
-    dev, ep_out, ep_in = backend.find_camera()
-    if dev is None:
-        return {"connected": False}
-    cam = backend.Camera(dev, ep_out, ep_in)
-    cam.drain()
-    cam.open_session()
-    try:
-        ident = backend.device_info(cam)
-        s = {
-            "connected": True, "model": ident.get("model"), "firmware": ident.get("version"),
-            "usb": None, "staged": False, "backup": Path("backup.bin").exists(),
-        }
-        backend.enter_service(cam)
-        try:
-            data = backend.read_config(cam)
-            s["block_size"] = len(data)
-            s["flag"] = data[backend.FLAG_OFFSET]
-            if len(data) >= z50data.BLOCK_SIZE:
-                s["counter"] = struct.unpack_from("<I", data, z50data.COUNTER_OFFSET)[0]
-        finally:
-            backend.exit_service(cam)
-    finally:
-        cam.close_session()
-    return s
-
-
-def write_flag(value: int, commit: bool) -> str:
-    """Stage (and optionally commit) the flag. Call from a worker thread."""
-    if backend is None:
-        return "pyusb not available"
-    dev, ep_out, ep_in = backend.find_camera()
-    if dev is None:
-        return "no camera found"
-    cam = backend.Camera(dev, ep_out, ep_in)
-    cam.drain()
-    cam.open_session()
-    try:
-        backend.enter_service(cam)
-        try:
-            backend.write_flag(cam, value)
-            if commit:
-                backend.commit(cam)
-                return f"COMMITTED flag[16]=0x{value:02X} - power-cycle the camera"
-            return f"staged flag[16]=0x{value:02X} (NOT committed)"
-        finally:
-            backend.exit_service(cam)
-    finally:
-        cam.close_session()
-
-
-def save_backup(path: str = "backup.bin") -> str:
-    if backend is None:
-        return "pyusb not available"
-    dev, ep_out, ep_in = backend.find_camera()
-    if dev is None:
-        return "no camera found"
-    cam = backend.Camera(dev, ep_out, ep_in)
-    cam.drain()
-    cam.open_session()
-    try:
-        backend.enter_service(cam)
-        try:
-            data = backend.read_config(cam)
-            Path(path).write_bytes(data)
-            return f"backup saved: {path} ({len(data)} bytes)"
-        finally:
-            backend.exit_service(cam)
-    finally:
-        cam.close_session()
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +71,7 @@ class Confirm(ModalScreen[bool]):
 
 class UnlockTUI(App):
     TITLE = "Nikon Z Language Unlock"
-    SUB_TITLE = "EXPEED 6 bodies  -  China-region -> full menu languages  -  USB (PTP)"
+    SUB_TITLE = "EXPEED 6 bodies  -  China-region -> full menu languages"
 
     BINDINGS = [
         ("i", "info", "Info"),
@@ -213,10 +136,9 @@ class UnlockTUI(App):
         self.query_one("#languages", Static).border_title = "Menu languages  (exposed by the flag)"
         if self._demo:
             mode = f"demo ({self._demo})"
-        elif self._allow:
-            mode = "ready - commits allowed"
         else:
-            mode = "ready - commits locked (--allow-commit off)"
+            commits = "allowed" if self._allow else "locked (--allow-commit off)"
+            mode = f"backend: {backend.backend_name()} - commits {commits}"
         self.log_line(f"[dim]{mode}[/]")
         self.action_refresh()
 
@@ -228,12 +150,39 @@ class UnlockTUI(App):
         self._status = s
         status = self.query_one("#status", Static)
         status.remove_class("locked", "staged", "unlocked", "off")
-        if not s.get("connected"):
-            status.add_class("off")
-            status.update("●  CAMERA NOT FOUND  -  connect the camera over USB")
+
+        def step(ok, name, detail):
+            glyph = {"ok": "[#2ec96b]✓[/]", "no": "[#ff6b6b]✗[/]"}.get(ok, "[#f0b429]~[/]")
+            return f"{glyph} [b]{name}[/]  [dim]{detail}[/]"
+
+        def dim_all():
             for wid in ("analysis", "camera", "config", "languages"):
                 self.query_one(f"#{wid}", Static).update("[dim]-[/]")
+
+        if not s.get("connected"):
+            status.add_class("off")
+            status.update("●  CAMERA NOT FOUND  -  connect it over USB and switch it on")
+            dim_all()
             return
+
+        if s.get("asleep"):
+            status.add_class("off")
+            status.update("●  CAMERA OFF / ASLEEP  -  switch it on, then press Refresh")
+            self.query_one("#analysis", Static).update("\n".join([
+                step("ok", "Camera detected", f"{s.get('model', '?')} on USB"),
+                step("no", "Powered on", "off or asleep - switch it on"),
+                step("wait", "Config block read", "-"),
+                step("wait", "Language flag [16]", "-"),
+                step("wait", "Backup saved", "-"),
+            ]))
+            self.query_one("#camera", Static).update(
+                f"Model       [b]{s.get('model', '?')}[/]\n"
+                f"Firmware    [b]{s.get('firmware', '?')}[/]\n"
+                f"USB id      {s.get('usb') or '-'}")
+            self.query_one("#config", Static).update("[dim]-[/]")
+            self.query_one("#languages", Static).update("[dim]-[/]")
+            return
+
         flag, staged = int(s.get("flag", 0)), bool(s.get("staged"))
         if flag == 1:
             status.add_class("unlocked")
@@ -244,15 +193,6 @@ class UnlockTUI(App):
         else:
             status.add_class("locked")
             status.update("●  LOCKED  -  only Chinese + English; press Enable")
-
-        def step(ok, name, detail):
-            if ok == "ok":
-                glyph = "[#2ec96b]✓[/]"
-            elif ok == "no":
-                glyph = "[#ff6b6b]✗[/]"
-            else:
-                glyph = "[#f0b429]~[/]"
-            return f"{glyph} [b]{name}[/]  [dim]{detail}[/]"
 
         flag_step = ("ok", "unlocked (0x01)") if flag == 1 else (
             ("wait", "staged 0x01 - not saved") if staged else ("no", "locked (0x00)"))
@@ -288,7 +228,7 @@ class UnlockTUI(App):
 
     @work(thread=True)
     def _do_read(self) -> None:
-        s = read_status()
+        s = backend.read_status()
         self.call_from_thread(self.render_status, s)
         if s.get("error"):
             self.call_from_thread(self.log_line, f"[#ff6b6b]{s['error']}[/]")
@@ -302,7 +242,7 @@ class UnlockTUI(App):
         if self._demo:
             self.log_line("demo: backup saved (131068 bytes)")
             return
-        self._run_write(save_backup, refresh=True)
+        self._run_write(backend.save_backup, refresh=True)
 
     def action_enable(self) -> None:
         if self._demo:
@@ -310,20 +250,20 @@ class UnlockTUI(App):
             self.render_status(demo_status(self._demo))
             self.log_line("demo: staged flag[16]=0x01 (NOT committed)")
             return
-        self._run_write(lambda: write_flag(1, commit=False), refresh=True)
+        self._run_write(lambda: backend.apply_flag(1, commit=False), refresh=True)
 
     def action_commit(self) -> None:
         self._guarded_write(
             "Commit flag[16]=0x01 permanently to the camera?\n"
             "This increments the write counter.",
-            lambda: write_flag(1, commit=True),
+            lambda: backend.apply_flag(1, commit=True),
             demo_state="unlocked", demo_msg="demo: COMMITTED flag[16]=0x01")
 
     def action_revert(self) -> None:
         self._guarded_write(
             "Revert flag[16]=0x00 (locked: Chinese + English)?\n"
             "This increments the write counter.",
-            lambda: write_flag(0, commit=True),
+            lambda: backend.apply_flag(0, commit=True),
             demo_state="locked", demo_msg="demo: reverted flag[16]=0x00")
 
     def _guarded_write(self, message, fn, demo_state, demo_msg) -> None:
@@ -358,7 +298,7 @@ class UnlockTUI(App):
             msg = f"error: {exc}"
         self.call_from_thread(self.log_line, msg)
         if refresh:
-            s = read_status()
+            s = backend.read_status()
             self.call_from_thread(self.render_status, s)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -383,10 +323,10 @@ def _screenshot(path: str, state: str) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Nikon Z50 Language Unlock (TUI)")
+    ap = argparse.ArgumentParser(description="Nikon Z Language Unlock (TUI)")
     ap.add_argument("--demo", action="store_true", help="run with sample data, no camera")
     ap.add_argument("--state", default="unlocked",
-                    choices=("locked", "staged", "unlocked", "notfound"))
+                    choices=("locked", "staged", "unlocked", "asleep", "notfound"))
     ap.add_argument("--allow-commit", action="store_true", help="permit Commit/Revert writes")
     ap.add_argument("--screenshot", help="render a screenshot (SVG) and exit")
     args = ap.parse_args()

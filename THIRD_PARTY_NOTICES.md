@@ -12,7 +12,14 @@ replaced blind `except Exception` with specific `usb.core.USBError` handling and
 stderr diagnostics, and added a write-counter line. Behaviour and the CLI are
 otherwise unchanged.
 
-The original is MIT-licensed. Its notice is reproduced below.
+## app/wpd.py
+
+The `WpdCamera` transport in `app/wpd.py` is ported from `wpd_transport.py` in
+**summershrimp/NikonUnlock** (<https://github.com/summershrimp/NikonUnlock>), which
+is MIT-licensed. The high-level operations below it are this project's own. This lets
+the tool drive the camera through Windows' native WPD/MTP driver (no WinUSB/Zadig).
+
+Both upstream projects are MIT-licensed. The MIT notice is reproduced below.
 
 ```
 MIT License

@@ -6,10 +6,15 @@ Nikon Z bodies (EXPEED 6) over USB/PTP. No firmware is flashed — only the lang
 offset 16. Self-contained: its own `.venv`, its own PTP backend.
 
 ## Layout
-- `app/unlock-tui.py` — the Textual UI. Reuses `unlock.py`'s `Camera` class directly (no shelling).
-  Device I/O runs in worker threads (`@work(thread=True)`). Has `--demo`/`--screenshot` modes.
-- `app/unlock.py` — PTP backend (find_camera, Camera, read_config, write_flag, commit, …). Based on
-  the upstream tool (MIT), reworked into a cleaned English-only version; see `THIRD_PARTY_NOTICES.md`.
+- `app/unlock-tui.py` — the Textual UI. Calls `backend.*` only. Device I/O runs in worker threads
+  (`@work(thread=True)`). Has `--demo`/`--screenshot` modes; states include `asleep`.
+- `app/backend.py` — transport selection + uniform API (`read_status`, `apply_flag`, `save_backup`,
+  `backend_name`). Prefers WPD on Windows, falls back to USB. The only module the UI imports for I/O.
+- `app/wpd.py` — Windows native-driver transport (WPD/MTP via comtypes); no WinUSB/Zadig. `WpdCamera`
+  ported from summershrimp/NikonUnlock (MIT, see `THIRD_PARTY_NOTICES.md`); ops mirror `unlock.py`.
+  A denied service-mode entry (0x200F) is reported as "camera off/asleep".
+- `app/unlock.py` — USB/libusb PTP backend (find_camera, Camera, read_config, write_flag, commit, …).
+  Based on PuzzleFF/nikon-z-region-unlock (MIT), cleaned English-only; see `THIRD_PARTY_NOTICES.md`.
 - `app/z50data.py` — shared pure logic: `language_set(flag, staged)`, constants. Reads
   `app/languages.json`.
 - `app/languages.json` — the one language list (locked / full). Single source of truth.

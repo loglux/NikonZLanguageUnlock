@@ -26,8 +26,10 @@ The whole flow, from the TUI's `--demo` mode.
 
 ## How it works
 
-- `app/unlock.py` talks to the camera over **PTP (USB)** with pyusb — nothing about the camera is
-  hardcoded; the model, firmware and flag are read every refresh.
+- Talks to the camera over **PTP**. On **Windows** it uses the camera's **native driver (WPD)** —
+  just plug in, no Zadig; on **Linux/macOS** it uses **libusb** (pyusb). The right transport is
+  picked automatically. Nothing about the camera is hardcoded; model, firmware and flag are read
+  every refresh, and the tool tells you if the camera is simply off/asleep.
 - The flag at config-block offset 16 is the switch: `0x00` exposes only Chinese + English, `0x01`
   exposes the full European / Asian / Arabic / Hebrew set.
 - `Enable` stages the flag without saving (preview in the menu); `Commit` writes it permanently;
@@ -49,8 +51,8 @@ py -3 -m venv .venv                                   # Windows (use python3 on 
 ```
 
 Preview without a camera: `app/unlock-tui.py --demo --state unlocked` (states: locked, staged,
-unlocked, notfound). On Windows the camera must be bound to WinUSB with Zadig; on Linux/macOS libusb
-is enough.
+unlocked, asleep, notfound). On Windows it uses the camera's native driver — just plug in and switch
+the camera on, no Zadig. Linux/macOS use libusb.
 
 ## Controls
 
@@ -70,7 +72,9 @@ Dev tools are in `requirements-dev.txt` (ruff, pytest). Tests cover the pure dat
 
 ```
 app/unlock-tui.py   Textual terminal UI
-app/unlock.py       PTP backend over USB (MIT; see THIRD_PARTY_NOTICES.md)
+app/backend.py      picks the transport (WPD on Windows, USB elsewhere)
+app/wpd.py          Windows native-driver (WPD/MTP) transport (MIT; see THIRD_PARTY_NOTICES.md)
+app/unlock.py       USB (libusb) PTP backend (MIT; see THIRD_PARTY_NOTICES.md)
 app/z50data.py      shared data: flag -> language set (reads languages.json)
 app/languages.json  the one language list, shared by everything
 tests/              pytest for z50data

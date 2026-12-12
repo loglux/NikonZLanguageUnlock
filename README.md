@@ -10,11 +10,19 @@ Pure Python, runs in a terminal on Linux, macOS and Windows.
 
 ## Preview
 
-The whole flow, from the TUI's `--demo` mode:
+The whole flow, from the TUI's `--demo` mode.
 
-| Locked (before) | Staged (preview) | Unlocked (after) |
-| --- | --- | --- |
-| ![locked](docs/preview/tui-locked.jpg) | ![staged](docs/preview/tui-staged.jpg) | ![unlocked](docs/preview/tui-unlocked.jpg) |
+**1 · Locked (before)** — only Chinese + English:
+
+![locked](docs/preview/tui-locked.jpg)
+
+**2 · Staged (preview)** — flag staged, full list shown, nothing written yet:
+
+![staged](docs/preview/tui-staged.jpg)
+
+**3 · Unlocked (after)** — committed; the full language set is active:
+
+![unlocked](docs/preview/tui-unlocked.jpg)
 
 ## How it works
 

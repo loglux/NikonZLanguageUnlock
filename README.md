@@ -97,4 +97,6 @@ are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - Read a backup before committing. The read is masked, so `backup.bin` is for comparison, not a full
   restore image.
 - Commit / Revert increment the camera's write counter at `0x1FFF8`.
+- The camera is powered over USB while connected, so the battery is rarely a concern during the
+  ~1-second write; the tool shows the level and only flags it when very low.
 - Modifying camera configuration is at your own risk.

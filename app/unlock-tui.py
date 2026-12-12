@@ -208,8 +208,8 @@ class UnlockTUI(App):
         bat = s.get("battery")
         if bat is None:
             bat_txt = "-"
-        elif bat < 25:
-            bat_txt = f"[#ff6b6b]{bat}%  (low - charge before writing)[/]"
+        elif bat < 20:
+            bat_txt = f"[#f0b429]{bat}%  (low)[/]"   # camera runs on USB power while connected
         else:
             bat_txt = f"{bat}%"
         self.query_one("#camera", Static).update(

@@ -38,7 +38,7 @@ def demo_status(state: str) -> dict:
     s = {
         "connected": True, "model": "Z 50", "firmware": "V2.60", "usb": "04B0:0444",
         "block_size": z50data.BLOCK_SIZE, "flag": 0, "counter": 1,
-        "staged": False, "backup": True,
+        "staged": False, "backup": True, "battery": 85,
     }
     if state == "staged":
         s["staged"] = True
@@ -205,10 +205,18 @@ class UnlockTUI(App):
             step("ok" if s.get("backup") else "no", "Backup saved",
                  "backup.bin present" if s.get("backup") else "no backup yet - Read first"),
         ]))
+        bat = s.get("battery")
+        if bat is None:
+            bat_txt = "-"
+        elif bat < 25:
+            bat_txt = f"[#ff6b6b]{bat}%  (low - charge before writing)[/]"
+        else:
+            bat_txt = f"{bat}%"
         self.query_one("#camera", Static).update(
             f"Model       [b]{s.get('model', '?')}[/]\n"
             f"Firmware    [b]{s.get('firmware', '?')}[/]\n"
-            f"USB id      {s.get('usb') or '-'}")
+            f"USB id      {s.get('usb') or '-'}\n"
+            f"Battery     {bat_txt}")
         self.query_one("#config", Static).update(
             f"Block size     {s.get('block_size', '-')} bytes\n"
             f"Flag [16]      [b]0x{flag:02X}[/]  ({'unlocked' if flag == 1 else 'locked'})\n"

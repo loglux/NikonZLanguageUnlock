@@ -53,6 +53,12 @@ def _usb_status() -> dict:
         ident = _usb.device_info(cam)
         s = {"connected": True, "model": ident.get("model"),
              "firmware": ident.get("version"), "usb": None, "staged": False}
+        try:
+            rc_b, _, payload = cam.command(0x1015, [0x5001])  # GetDevicePropValue(BatteryLevel)
+            if rc_b == 0x2001 and payload:
+                s["battery"] = payload[0]
+        except Exception:  # noqa: BLE001 - battery is optional
+            pass
         _usb.enter_service(cam)
         try:
             data = _usb.read_config(cam)

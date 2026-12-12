@@ -313,6 +313,11 @@ def read_status():
         s = {"connected": True, "model": ident.get("model"),
              "firmware": ident.get("version"), "usb": None, "staged": False}
         try:
+            bat, _ = cam.read(0x1015, [0x5001])  # GetDevicePropValue(BatteryLevel)
+            s["battery"] = bat[0] if bat else None
+        except OSError:
+            pass
+        try:
             _enter_service(cam)
         except RuntimeError:
             s["asleep"] = True   # device present but off/asleep (service mode denied)

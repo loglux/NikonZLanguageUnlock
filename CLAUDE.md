@@ -8,8 +8,8 @@ offset 16. Self-contained: its own `.venv`, its own PTP backend.
 ## Layout
 - `app/unlock-tui.py` — the Textual UI. Reuses `unlock.py`'s `Camera` class directly (no shelling).
   Device I/O runs in worker threads (`@work(thread=True)`). Has `--demo`/`--screenshot` modes.
-- `app/unlock.py` — PTP backend (find_camera, Camera, read_config, write_flag, commit, …). A cleaned,
-  English-only rework of the upstream tool; MIT, see `THIRD_PARTY_NOTICES.md`. Not a fork.
+- `app/unlock.py` — PTP backend (find_camera, Camera, read_config, write_flag, commit, …). Based on
+  the upstream tool (MIT), reworked into a cleaned English-only version; see `THIRD_PARTY_NOTICES.md`.
 - `app/z50data.py` — shared pure logic: `language_set(flag, staged)`, constants. Reads
   `app/languages.json`.
 - `app/languages.json` — the one language list (locked / full). Single source of truth.

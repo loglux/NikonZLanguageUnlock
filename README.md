@@ -70,7 +70,7 @@ Dev tools are in `requirements-dev.txt` (ruff, pytest). Tests cover the pure dat
 
 ```
 app/unlock-tui.py   Textual terminal UI
-app/unlock.py       PTP backend (cleaned English-only rework; MIT, see THIRD_PARTY_NOTICES.md)
+app/unlock.py       PTP backend over USB (MIT; see THIRD_PARTY_NOTICES.md)
 app/z50data.py      shared data: flag -> language set (reads languages.json)
 app/languages.json  the one language list, shared by everything
 tests/              pytest for z50data
@@ -81,11 +81,11 @@ requirements*.txt   runtime and dev dependencies
 
 ## Credits
 
-This is **not a fork**. `app/unlock.py` is a cleaned, English-only rework of `unlock.py` from
-[PuzzleFF/nikon-z-region-unlock](https://github.com/PuzzleFF/nikon-z-region-unlock) (MIT), which
-itself implements the method from
-[summershrimp/NikonUnlock](https://github.com/summershrimp/NikonUnlock). The full licence notice is in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+`app/unlock.py` is based on `unlock.py` from
+[PuzzleFF/nikon-z-region-unlock](https://github.com/PuzzleFF/nikon-z-region-unlock) (MIT) — reworked
+here into a cleaned, English-only version. That project implements the method from
+[summershrimp/NikonUnlock](https://github.com/summershrimp/NikonUnlock). Full licence and attribution
+are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Safety
 

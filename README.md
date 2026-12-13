@@ -22,15 +22,15 @@ The whole flow, from the TUI's `--demo` mode.
 
 **1 · Locked (before)** — only Chinese + English:
 
-![locked](docs/preview/shot-locked.png)
+![locked](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.0.3/docs/preview/shot-locked.png)
 
 **2 · Staged (preview)** — flag staged, full list shown, nothing written yet:
 
-![staged](docs/preview/shot-staged.png)
+![staged](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.0.3/docs/preview/shot-staged.png)
 
 **3 · Unlocked (after)** — committed; the full language set is active:
 
-![unlocked](docs/preview/shot-unlocked.png)
+![unlocked](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.0.3/docs/preview/shot-unlocked.png)
 
 ## How it works
 

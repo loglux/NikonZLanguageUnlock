@@ -5,10 +5,10 @@ Talks to the camera through backend.py, which picks the transport: WPD (the nati
 Windows driver, no Zadig) when usable, otherwise USB/libusb. The firmware is never
 touched; only the language flag at config-block offset 16.
 
-    python app/unlock-tui.py                      # run against a real camera
-    python app/unlock-tui.py --allow-commit       # permit Commit / Revert writes
-    python app/unlock-tui.py --demo [--state unlocked|staged|locked|asleep|notfound]
-    python app/unlock-tui.py --screenshot out.svg [--state ...]
+    nzlang                                         # run against a real camera
+    nzlang --allow-commit                          # permit Commit / Revert writes
+    nzlang --demo [--state unlocked|staged|locked|asleep|notfound]
+    nzlang --screenshot out.svg [--state ...]
 """
 from __future__ import annotations
 

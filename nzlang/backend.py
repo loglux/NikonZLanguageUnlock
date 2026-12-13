@@ -1,7 +1,7 @@
 """Transport selection for the camera.
 
 Picks WPD (the native Windows driver, no Zadig) when it is usable, otherwise the
-USB/libusb path (app/unlock.py). Exposes a small uniform API the TUI calls:
+USB/libusb path (nzlang/unlock.py). Exposes a small uniform API the TUI calls:
 read_status(), apply_flag(value, commit), save_backup(path), backend_name().
 """
 from __future__ import annotations

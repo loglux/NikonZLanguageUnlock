@@ -6,9 +6,11 @@ Portable Devices COM API, so plugging the camera in is enough.
 
 The WpdCamera transport is ported from summershrimp/NikonUnlock's wpd_transport.py
 (MIT; see THIRD_PARTY_NOTICES.md). The high-level ops at the bottom are this
-project's, mirroring app/unlock.py.
+project's, mirroring nzlang/unlock.py.
 
-EXPERIMENTAL: this path still needs verifying on a real camera on Windows. The USB
+Verified on a real Z 50 (V2.60) over the native driver: device info, service mode,
+config-block read and battery. The write path (Commit/Revert) uses the same service
+channel but was not re-run on hardware (the test camera was already unlocked); the USB
 (pyusb) backend remains the fallback.
 
 Requires comtypes (Windows only).
@@ -258,7 +260,7 @@ class WpdCamera:
 
 
 # ---------------------------------------------------------------------------
-#  High-level ops (this project) — mirror app/unlock.py, over the WPD transport.
+#  High-level ops (this project) — mirror nzlang/unlock.py, over the WPD transport.
 #  WPD handles the MTP session itself, so there is no OpenSession/CloseSession.
 #  Vendor opcodes: 0x94FD command, 0x94FE command+data, 0x94FF command+read.
 #  Service exit (F002) goes through 0x94FE, as in the upstream WPD code.

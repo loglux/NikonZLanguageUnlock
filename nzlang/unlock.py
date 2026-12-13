@@ -9,13 +9,13 @@ Method from: https://github.com/summershrimp/NikonUnlock (Z6/Z7).
 
 This is a cleaned, English-only rework of nikon-z-region-unlock/unlock.py
 (MIT; see THIRD_PARTY_NOTICES.md). Behaviour and the CLI are unchanged; the only
-addition is a write-counter line. Diagnostics go to stderr so stdout stays
-machine-readable for the GUI.
+addition is a write-counter line. We also dropped one thing upstream required:
+the WinUSB/Zadig driver step it told Windows users to install — nzlang ships a
+native WPD/MTP transport (nzlang/wpd.py), so on Windows no Zadig is needed at
+all. Diagnostics go to stderr so stdout stays machine-readable for the GUI.
 
 Requires Python 3.10+, pyusb and libusb. This is the libusb backend, used on
-Linux/macOS. On Windows the nzlang app drives the camera through its native
-WPD/MTP driver instead (no Zadig); this libusb path matters on Windows only if
-you deliberately bind the camera to WinUSB with Zadig.
+Linux/macOS; on Windows the nzlang app uses the native WPD transport instead.
 
 Usage:
     python unlock.py info                 # model / firmware
@@ -236,8 +236,7 @@ def main():
     dev, ep_out, ep_in = find_camera(args.pid)
     if dev is None:
         sys.exit("no Nikon camera found over libusb; is it connected and switched on? "
-                 "(on Windows this libusb path needs WinUSB via Zadig; the nzlang app "
-                 "normally uses the native WPD driver instead)")
+                 "(on Windows, run the nzlang app, which uses the native WPD driver)")
 
     cam = Camera(dev, ep_out, ep_in)
     cam.drain()

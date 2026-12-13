@@ -12,8 +12,10 @@ This is a cleaned, English-only rework of nikon-z-region-unlock/unlock.py
 addition is a write-counter line. Diagnostics go to stderr so stdout stays
 machine-readable for the GUI.
 
-Requires: Python 3.10+, pyusb, libusb, and (on Windows) the camera bound to
-WinUSB with Zadig.
+Requires Python 3.10+, pyusb and libusb. This is the libusb backend, used on
+Linux/macOS. On Windows the nzlang app drives the camera through its native
+WPD/MTP driver instead (no Zadig); this libusb path matters on Windows only if
+you deliberately bind the camera to WinUSB with Zadig.
 
 Usage:
     python unlock.py info                 # model / firmware
@@ -233,7 +235,9 @@ def main():
 
     dev, ep_out, ep_in = find_camera(args.pid)
     if dev is None:
-        sys.exit("no Nikon camera found; is it bound to WinUSB?")
+        sys.exit("no Nikon camera found over libusb; is it connected and switched on? "
+                 "(on Windows this libusb path needs WinUSB via Zadig; the nzlang app "
+                 "normally uses the native WPD driver instead)")
 
     cam = Camera(dev, ep_out, ep_in)
     cam.drain()

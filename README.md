@@ -8,6 +8,14 @@ settings block.
 
 Pure Python, runs in a terminal on Linux, macOS and Windows.
 
+## Highlights
+
+- **Native Windows driver (WPD/MTP)** — just plug in; no Zadig, no WinUSB, no admin rights.
+- **One cross-platform tool** — Windows uses the camera's native driver, Linux/macOS use libusb; the transport is auto-selected.
+- **Safe by design** — preview the change before anything is written; `Commit`/`Revert` are guarded by a confirm dialog *and* `--allow-commit`; read a backup first; the app detects a camera that is off/asleep and flags a low battery.
+- **Firmware untouched** — only one byte in the settings block changes. No flashing, no signature bypass.
+- **Installable** — `pip install nzlang`, then run `nzlang`.
+
 ## Preview
 
 The whole flow, from the TUI's `--demo` mode.

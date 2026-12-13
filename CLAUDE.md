@@ -35,5 +35,6 @@ are relative (`from . import ...`).
 
 ## Backend facts (confirmed by research)
 Config block 131068 bytes (0x1FFFC); language flag at offset 16 (0x00 locked, 0x01 unlocked); write
-counter at 0x1FFF8. Flag 1 exposes the full European/Asian/Arabic/Hebrew set. Confirmed on Z 50 V2.60;
+counter at 0x1FFF8. Flag 1 exposes the full set — ~26 languages decoded from the Z 50 firmware's own table
+(European, Cyrillic, Japanese/Chinese/Thai, Arabic; NOT Korean or Hebrew). Confirmed on Z 50 V2.60;
 upstream tested Z 5 and Z fc.

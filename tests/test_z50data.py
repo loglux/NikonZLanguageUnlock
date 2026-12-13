@@ -11,7 +11,10 @@ def test_full_set():
     full = z50data.language_set(1)
     assert len(full) > 20
     assert "Russian" in full
-    assert "Hebrew" in full
+    assert "Ukrainian" in full
+    # decoded from the Z 50 firmware table: these are NOT in the Z 50 set
+    assert "Hebrew" not in full
+    assert "Korean" not in full
 
 
 def test_staged_counts_as_unlocked():

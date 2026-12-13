@@ -39,7 +39,8 @@ The whole flow, from the TUI's `--demo` mode.
   picked automatically. Nothing about the camera is hardcoded; model, firmware and flag are read
   every refresh, and the tool tells you if the camera is simply off/asleep.
 - The flag at config-block offset 16 is the switch: `0x00` exposes only Chinese + English, `0x01`
-  exposes the full European / Asian / Arabic / Hebrew set.
+  exposes the full set the firmware actually carries — about 26 languages (European,
+  Cyrillic, Japanese/Chinese/Thai, Arabic; not Korean or Hebrew), as decoded from the Z 50 image.
 - `Enable` stages the flag without saving (preview in the menu); `Commit` writes it permanently;
   `Revert` restores the locked set. `Commit`/`Revert` ask for confirmation and need `--allow-commit`.
 

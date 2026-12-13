@@ -1,7 +1,9 @@
 """Shared data for the Nikon Z50 Language Unlock tools.
 
 The menu-language lists live in languages.json (one source of truth) so the TUI and
-any other front-end stay in step. Pure, no I/O beyond reading that file once.
+any other front-end stay in step. The `full` list is the set decoded from the Z 50
+firmware's own language table, so it reflects what the camera really exposes; it can
+vary slightly by model/region. Pure, no I/O beyond reading that file once.
 """
 from __future__ import annotations
 

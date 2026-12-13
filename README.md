@@ -10,7 +10,7 @@ Pure Python, runs in a terminal on Linux, macOS and Windows.
 
 ## Highlights
 
-- **Native Windows driver (WPD/MTP)** — just plug in; no Zadig, no WinUSB, no admin rights.
+- **No Zadig — we fixed that.** The original scripts made Windows users swap in a WinUSB driver with Zadig just to reach the camera — a clumsy, error-prone step. nzlang talks to the camera through Windows' own WPD/MTP driver instead: just plug in, no Zadig, no WinUSB, no admin rights.
 - **One cross-platform tool** — Windows uses the camera's native driver, Linux/macOS use libusb; the transport is auto-selected.
 - **Safe by design** — preview the change before anything is written; `Commit`/`Revert` are guarded by a confirm dialog *and* `--allow-commit`; read a backup first; the app detects a camera that is off/asleep and flags a low battery.
 - **Firmware untouched** — only one byte in the settings block changes. No flashing, no signature bypass.

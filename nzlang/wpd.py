@@ -324,6 +324,17 @@ def _read_block(cam):
     return data
 
 
+def _read_region(cam):
+    """Region/destination byte via service sub-command 0xF006; None if unanswered."""
+    try:
+        data, resp = cam.read(0x94FF, pkt_params(0xF006))
+    except OSError:
+        return None
+    if not _ok(resp) or not data:
+        return None
+    return data[0]
+
+
 def _read_status_impl():
     """Return the same status dict the TUI uses, read over WPD."""
     with WpdCamera() as cam:
@@ -350,6 +361,7 @@ def _read_status_impl():
             s["flag"] = block[FLAG_OFFSET]
             if len(block) >= ITEM8_SIZE:
                 s["counter"] = struct.unpack_from("<I", block, z50data.COUNTER_OFFSET)[0]
+            s["region"] = _read_region(cam)
         finally:
             _exit_service(cam)
     return s

@@ -22,7 +22,7 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Label, RichLog, Static
 
-from . import backend, z50data
+from . import backend, regiondata, z50data
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +37,7 @@ def demo_status(state: str) -> dict:
         "connected": True, "model": "Z 50", "firmware": "V2.60", "usb": "04B0:0444",
         "block_size": z50data.BLOCK_SIZE, "flag": 0, "counter": 1,
         "staged": False, "backup": True, "battery": 85,
-        "transport": "MTP (native driver)",
+        "transport": "MTP (native driver)", "region": 0,
     }
     if state == "staged":
         s["staged"] = True
@@ -217,14 +217,35 @@ class UnlockTUI(App):
             f"Mode        {s.get('transport', '-')}\n"
             f"USB id      {s.get('usb') or '-'}\n"
             f"Battery     {bat_txt}")
+        rd = regiondata.describe(s.get("model"), flag, s.get("region"))
+        region = s.get("region")
+        if region is None:
+            region_txt = "[dim]-[/]"
+        else:
+            mk = rd.get("market")
+            region_txt = f"[b]{region}[/]" + (f"  ({mk})" if mk else "")
+            if not rd.get("supported"):
+                region_txt += "  [dim](сырой - модель не в таблице)[/]"
         self.query_one("#config", Static).update(
             f"Block size     {s.get('block_size', '-')} bytes\n"
             f"Flag [16]      [b]0x{flag:02X}[/]  ({'unlocked' if flag == 1 else 'locked'})\n"
+            f"Region         {region_txt}\n"
             f"Write counter  {s.get('counter', '-')}")
-        langs = z50data.language_set(flag, staged)
+
+        # Languages panel: full set when unlocked/staged; the region's own set when
+        # locked and the model/region is known; else the generic fallback.
+        if flag == 1 or staged:
+            langs = z50data.language_set(flag, staged)
+            cap = f"{len(langs)} languages (+ others)"
+        elif rd.get("languages"):
+            langs = rd["languages"]
+            cap = f"region {region} set ({len(langs)})"
+        else:
+            langs = z50data.language_set(flag, staged)
+            cap = f"{len(langs)} languages"
         note = "   [dim]staged, not saved[/]" if (staged and flag != 1) else ""
         self.query_one("#languages", Static).update(
-            "   ".join(langs) + f"\n\n[dim]{len(langs)} languages (+ others)[/]{note}")
+            "   ".join(langs) + f"\n\n[dim]{cap}[/]{note}")
 
     # -- actions ---------------------------------------------------------
     def action_refresh(self) -> None:

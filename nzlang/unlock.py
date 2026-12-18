@@ -203,6 +203,25 @@ def read_config(cam):
     return data
 
 
+def read_region(cam):
+    """Read the camera region/destination byte (service sub-command 0xF006).
+
+    Read-only and optional: returns the region code (int) or None if the camera
+    does not answer. The byte comes back in the response data (first byte).
+    """
+    try:
+        rc, p, data = cam.command(0x94FF, pkt_params(0xF006))
+    except usb.core.USBError:
+        return None
+    if rc != 0x2001:
+        return None
+    if data:
+        return data[0]
+    if len(p) >= 2:
+        return p[1] & 0xFF
+    return None
+
+
 def write_flag(cam, value):
     rc, p, _ = cam.command(0x94FE, pkt_params(0xF02E, FLAG_OFFSET, 1),
                            bytes([value]))

@@ -66,6 +66,7 @@ def _usb_status() -> dict:
             s["flag"] = data[_usb.FLAG_OFFSET]
             if len(data) >= z50data.BLOCK_SIZE:
                 s["counter"] = struct.unpack_from("<I", data, z50data.COUNTER_OFFSET)[0]
+            s["region"] = _usb.read_region(cam)
         finally:
             _usb.exit_service(cam)
     finally:

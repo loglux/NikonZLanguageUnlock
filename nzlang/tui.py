@@ -3,12 +3,12 @@
 
 Talks to the camera through backend.py, which picks the transport: WPD (the native
 Windows driver, no Zadig) when usable, otherwise USB/libusb. The firmware is never
-touched; only the language flag at config-block offset 16.
+touched; only the one setting that reveals the full language menu.
 
     nzlang                                         # run against a real camera
     nzlang --allow-commit                          # permit Commit / Revert writes
     nzlang --demo [--state unlocked|staged|locked|asleep|notfound]
-    nzlang --screenshot out.svg [--state ...]
+    nzlang --screenshot out.svg [--state ...] [--tab status|langs|details|help]
 """
 from __future__ import annotations
 
@@ -20,9 +20,52 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import Button, Footer, Header, Label, RichLog, Static
+from textual.widgets import (
+    Button,
+    Footer,
+    Header,
+    Label,
+    RichLog,
+    Static,
+    TabbedContent,
+    TabPane,
+)
 
 from . import __version__, backend, regiondata, z50data
+
+# Tab ids in cycle order (F1 steps through them).
+_TAB_ORDER = ["tab-status", "tab-langs", "tab-details", "tab-help"]
+
+_BUTTON_TIPS = {
+    "read": "Save the camera's current settings to backup.bin before you change anything.",
+    "enable": "Preview the full language menu (staged only - nothing is written until Commit).",
+    "commit": "Write the change permanently to the camera (needs --allow-commit).",
+    "revert": "Put the camera back to its region-locked language set.",
+    "refresh": "Read the camera again.",
+}
+
+_HELP = """\
+[b]What this does[/]
+  Reveals every menu language on a Nikon Z camera that shipped with only a
+  few. It changes one camera setting - never the firmware - and it is reversible.
+
+[b]Turn all languages on - 3 steps[/]
+  1.  [b]Read backup[/]  (F2)    Saves backup.bin. Do this first.
+  2.  [b]Enable[/]       (F3)    Shows the full menu as a preview (not saved yet).
+  3.  [b]Commit[/]       (F4)    Saves it for good.
+      Commit only works if you start the app with  --allow-commit .
+
+[b]Undo[/]
+  [b]Revert[/]  (F6)   Put the camera back to its region languages,
+                 or restore the backup.bin you saved.
+
+[b]Other keys[/]
+  [b]Refresh[/] (F5) reads the camera again  ·  [b]F1[/] switches tabs  ·  [b]F10[/] quits.
+
+[b]Good to know[/]
+  Only two bytes change, and the camera works normally afterwards.
+  The [b]Details[/] tab explains every value this screen shows.
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +80,7 @@ def demo_status(state: str) -> dict:
         "connected": True, "model": "Z 50", "firmware": "V2.60", "usb": "04B0:0444",
         "block_size": z50data.BLOCK_SIZE, "flag": 0, "counter": 1,
         "staged": False, "backup": True, "battery": 85,
-        "transport": "MTP (native driver)", "region": 0,
+        "transport": "MTP (native driver)", "region": 1,
     }
     if state == "staged":
         s["staged"] = True
@@ -70,11 +113,12 @@ class Confirm(ModalScreen[bool]):
 
 class UnlockTUI(App):
     TITLE = f"Nikon Z Language Unlock  -  nzlang {__version__}"
-    SUB_TITLE = "EXPEED 6 bodies  -  China-region -> full menu languages"
+    SUB_TITLE = "reveal every menu language on region-locked Nikon Z bodies"
 
-    # Function keys: work on any keyboard layout. Actions are also clickable.
+    # Function keys: work on any keyboard layout. Actions are also clickable,
+    # and the tab bar can be clicked or walked with the arrow keys.
     BINDINGS = [
-        Binding("f1", "info", "Info"),
+        Binding("f1", "cycle_tab", "Switch tab"),
         Binding("f2", "read", "Read backup"),
         Binding("f3", "enable", "Enable"),
         Binding("f4", "commit", "Commit"),
@@ -83,23 +127,32 @@ class UnlockTUI(App):
         Binding("f10", "quit", "Quit"),
     ]
 
+    # A calm GitHub-dark palette; the verdict bar carries the one strong colour.
     CSS = """
-    Screen { background: $surface; }
+    Screen { background: #0d1117; }
+    Header { background: #161b22; }
+    Footer { background: #161b22; }
     #status {
         height: 3; content-align: left middle; padding: 0 2;
         text-style: bold; margin: 1 1 0 1;
     }
-    #status.locked   { background: #e08a1e; color: #1a1205; }
-    #status.staged   { background: #3b82f6; color: #07152e; }
-    #status.unlocked { background: #2ec96b; color: #06230f; }
-    #status.off      { background: #4b5563; color: #ffffff; }
+    #status.locked   { background: #bb8009; color: #fff8e6; }
+    #status.staged   { background: #1f6feb; color: #eaf2ff; }
+    #status.unlocked { background: #238636; color: #eafff0; }
+    #status.off      { background: #545d68; color: #ffffff; }
+    #hint { height: 1; color: #7d8590; padding: 0 2; margin: 1 1 1 1; }
+    #tabs { height: 1fr; margin: 0 1; }
+    Tabs { background: #161b22; }
+    Tab { padding: 0 2; color: #8b949e; }
+    Tab.-active { background: #1f6feb; color: #ffffff; text-style: bold; }
     #cols { height: 1fr; }
-    .panel { border: round $panel-lighten-2; padding: 0 1; margin: 1 1 0 1; }
-    #left { width: 1fr; } #right { width: 1fr; }
+    .panel { border: round #30363d; padding: 1 2; height: 1fr; background: #0d1117; }
+    #analysis { width: 1fr; margin-right: 1; }
+    #camera { width: 1fr; }
     #actions { height: auto; padding: 1 1 0 1; }
     #actions Button { margin: 0 1 0 0; }
-    #log { height: 6; border: round $panel-lighten-1; margin: 1 1 0 1; }
-    #dialog { width: 60; height: auto; padding: 1 2; background: $panel; border: round #d64545; }
+    #log { height: 5; border: round #30363d; margin: 1 1 0 1; }
+    #dialog { width: 62; height: auto; padding: 1 2; background: #161b22; border: round #bb8009; }
     #dialog-buttons { height: auto; align: right middle; padding-top: 1; }
     #dialog-buttons Button { margin: 0 0 0 2; }
     """
@@ -109,39 +162,48 @@ class UnlockTUI(App):
         self._demo = demo
         self._allow = allow_commit
         self._status: dict = {}
+        self._backend_name = "demo" if demo else ""
 
     def compose(self) -> ComposeResult:
         yield Header()
         yield Static("", id="status")
-        with Horizontal(id="cols"):
-            with Vertical(id="left"):
-                yield Static(id="analysis", classes="panel")
-                yield Static(id="camera", classes="panel")
-                yield Static(id="config", classes="panel")
-            with Vertical(id="right"):
+        yield Static(
+            "Four tabs below - click one, or press F1 to cycle through them.",
+            id="hint")
+        with TabbedContent(id="tabs"):
+            with TabPane("Status", id="tab-status"):
+                with Horizontal(id="cols"):
+                    yield Static(id="analysis", classes="panel")
+                    yield Static(id="camera", classes="panel")
+            with TabPane("Languages", id="tab-langs"):
                 yield Static(id="languages", classes="panel")
+            with TabPane("Details", id="tab-details"):
+                yield Static(id="config", classes="panel")
+            with TabPane("Help", id="tab-help"):
+                yield Static(_HELP, id="help", classes="panel")
         with Horizontal(id="actions"):
-            yield Button("Info", id="info")
             yield Button("Read backup", id="read")
-            yield Button("Enable (stage)", variant="success", id="enable")
+            yield Button("Enable (preview)", variant="success", id="enable")
             yield Button("Commit", variant="error", id="commit")
-            yield Button("Revert", id="revert")
+            yield Button("Revert", variant="warning", id="revert")
             yield Button("Refresh", variant="primary", id="refresh")
         yield RichLog(id="log", markup=True)
         yield Footer()
 
     def on_mount(self) -> None:
-        self.query_one("#analysis", Static).border_title = "Analysis  (why this verdict)"
-        self.query_one("#camera", Static).border_title = "Camera  (device)"
-        self.query_one("#config", Static).border_title = "Config block"
-        self.query_one("#languages", Static).border_title = "Menu languages  (exposed by the flag)"
-        self.query_one("#read", Button).tooltip = (
-            "Saves the config block to backup.bin in the folder you launched from")
+        self.query_one("#analysis", Static).border_title = "At a glance"
+        self.query_one("#camera", Static).border_title = "Camera"
+        self.query_one("#config", Static).border_title = "Technical details"
+        self.query_one("#languages", Static).border_title = "Menu languages"
+        self.query_one("#help", Static).border_title = "Help"
+        for btn_id, tip in _BUTTON_TIPS.items():
+            self.query_one(f"#{btn_id}", Button).tooltip = tip
         if self._demo:
             mode = f"demo ({self._demo})"
         else:
-            commits = "allowed" if self._allow else "locked (--allow-commit off)"
-            mode = f"backend: {backend.backend_name()} - commits {commits}"
+            self._backend_name = backend.backend_name()
+            commits = "allowed" if self._allow else "off (pass --allow-commit)"
+            mode = f"backend: {self._backend_name} · commits {commits}"
         self.log_line(f"[dim]{mode}[/]")
         self.action_refresh()
 
@@ -149,13 +211,21 @@ class UnlockTUI(App):
     def log_line(self, text: str) -> None:
         self.query_one("#log", RichLog).write(text)
 
+    def action_cycle_tab(self) -> None:
+        tabs = self.query_one("#tabs", TabbedContent)
+        try:
+            i = (_TAB_ORDER.index(tabs.active) + 1) % len(_TAB_ORDER)
+        except ValueError:
+            i = 0
+        tabs.active = _TAB_ORDER[i]
+
     def render_status(self, s: dict) -> None:
         self._status = s
         status = self.query_one("#status", Static)
         status.remove_class("locked", "staged", "unlocked", "off")
 
         def step(ok, name, detail):
-            glyph = {"ok": "[#2ec96b]✓[/]", "no": "[#ff6b6b]✗[/]"}.get(ok, "[#f0b429]~[/]")
+            glyph = {"ok": "[#3fb950]✓[/]", "no": "[#ff7b72]✗[/]"}.get(ok, "[#e3b341]~[/]")
             return f"{glyph} [b]{name}[/]  [dim]{detail}[/]"
 
         def dim_all():
@@ -164,21 +234,21 @@ class UnlockTUI(App):
 
         if not s.get("connected"):
             status.add_class("off")
-            status.update("●  CAMERA NOT FOUND  -  connect it over USB and switch it on")
+            status.update("●  NO CAMERA  -  connect it over USB and switch it on")
             dim_all()
             return
 
         if s.get("asleep"):
             status.add_class("off")
-            status.update("●  CAMERA IS OFF OR ASLEEP  -  switch it on, then press F5")
+            status.update("●  CAMERA ASLEEP  -  switch it on, then press F5")
             self.query_one("#analysis", Static).update(
-                f"[#2ec96b]✓[/] [b]Camera detected[/]  [dim]{s.get('model', '?')} on USB[/]\n\n"
-                "[#f0b429]The camera is off or asleep, so its settings can't be read.[/]\n"
+                f"[#3fb950]✓[/] [b]Camera detected[/]  [dim]{s.get('model', '?')} on USB[/]\n\n"
+                "[#e3b341]It is off or asleep, so its settings can't be read.[/]\n"
                 "Switch the camera on, then press [b]F5[/] to refresh.")
             self.query_one("#camera", Static).update(
-                f"Model       [b]{s.get('model', '?')}[/]\n"
-                f"Firmware    [b]{s.get('firmware', '?')}[/]\n"
-                f"Mode        {s.get('transport', '-')}")
+                f"Model      [b]{s.get('model', '?')}[/]\n"
+                f"Firmware   [b]{s.get('firmware', '?')}[/]\n"
+                f"Mode       {s.get('transport', '-')}")
             self.query_one("#config", Static).update("[dim]-[/]")
             self.query_one("#languages", Static).update("[dim]-[/]")
             return
@@ -186,67 +256,92 @@ class UnlockTUI(App):
         flag, staged = int(s.get("flag", 0)), bool(s.get("staged"))
         if flag == 1:
             status.add_class("unlocked")
-            status.update("●  UNLOCKED  -  full language set is active")
+            status.update("●  ALL LANGUAGES  -  every menu language is available")
         elif staged:
             status.add_class("staged")
-            status.update("●  STAGED  -  previewable; Commit to keep")
+            status.update("●  PREVIEW  -  all languages staged; press Commit to keep")
         else:
             status.add_class("locked")
-            status.update("●  LOCKED  -  only Chinese + English; press Enable")
+            status.update("●  REGION-LOCKED  -  only your region's languages; press Enable")
 
-        flag_step = ("ok", "unlocked (0x01)") if flag == 1 else (
-            ("wait", "staged 0x01 - not saved") if staged else ("no", "locked (0x00)"))
+        lang_state = ("ok", "ON - all languages") if flag == 1 else (
+            ("wait", "staged - not saved") if staged else ("no", "OFF - region set only"))
         block_ok = "ok" if s.get("block_size") == z50data.BLOCK_SIZE else "wait"
         self.query_one("#analysis", Static).update("\n".join([
             step("ok", "Camera connected", "Nikon USB device present"),
             step("ok", "Model / firmware", f"{s.get('model', '?')}  {s.get('firmware', '?')}"),
-            step(block_ok, "Config block read", f"{s.get('block_size', '-')} bytes"),
-            step(flag_step[0], "Language flag [16]", flag_step[1]),
+            step(block_ok, "Settings read", f"{s.get('block_size', '-')} bytes"),
+            step(lang_state[0], "All menu languages", lang_state[1]),
             step("ok" if s.get("backup") else "no", "Backup saved",
                  "backup.bin present" if s.get("backup") else "none yet - press Read backup"),
         ]))
+
+        region = s.get("region")
+        market = regiondata.region_market(region) if region is not None else None
+        if region is None:
+            region_txt = "[dim]not read[/]"
+        else:
+            region_txt = f"[b]{region}[/]" + (f"   {market}" if market else "")
+
         bat = s.get("battery")
         if bat is None:
             bat_txt = "-"
         elif bat < 20:
-            bat_txt = f"[#f0b429]{bat}%  (low)[/]"   # camera runs on USB power while connected
+            bat_txt = f"[#e3b341]{bat}%  (low)[/]"   # camera runs on USB power while connected
         else:
             bat_txt = f"{bat}%"
         self.query_one("#camera", Static).update(
-            f"Model       [b]{s.get('model', '?')}[/]\n"
-            f"Firmware    [b]{s.get('firmware', '?')}[/]\n"
-            f"Mode        {s.get('transport', '-')}\n"
-            f"USB id      {s.get('usb') or '-'}\n"
-            f"Battery     {bat_txt}")
-        rd = regiondata.describe(s.get("model"), flag, s.get("region"))
-        region = s.get("region")
-        if region is None:
-            region_txt = "[dim]-[/]"
-        else:
-            mk = rd.get("market")
-            region_txt = f"[b]{region}[/]" + (f"  ({mk})" if mk else "")
-            if not rd.get("supported"):
-                region_txt += "  [dim](сырой - модель не в таблице)[/]"
-        self.query_one("#config", Static).update(
-            f"Block size     {s.get('block_size', '-')} bytes\n"
-            f"Flag [16]      [b]0x{flag:02X}[/]  ({'unlocked' if flag == 1 else 'locked'})\n"
-            f"Region         {region_txt}\n"
-            f"Write counter  {s.get('counter', '-')}")
+            f"Model      [b]{s.get('model', '?')}[/]\n"
+            f"Firmware   [b]{s.get('firmware', '?')}[/]\n"
+            f"Region     {region_txt}\n"
+            f"Mode       {s.get('transport', '-')}\n"
+            f"USB id     {s.get('usb') or '-'}\n"
+            f"Battery    {bat_txt}")
 
-        # Languages panel: full set when unlocked/staged; the region's own set when
-        # locked and the model/region is known; else the generic fallback.
+        # Technical details tab: each value with a plain-language line under it.
+        lang_on = "ON" if flag == 1 else ("staged" if staged else "OFF")
+        backup_txt = "backup.bin present" if s.get("backup") else "none yet"
+        self.query_one("#config", Static).update("\n".join([
+            f"[b]All menu languages[/]   {lang_on}",
+            "  [dim]The one setting this tool changes. ON = every language, "
+            "OFF = your region's only. (stored at offset 16)[/]",
+            f"[b]Region code[/]          {region_txt}",
+            "  [dim]The camera's market / destination. While locked, it decides which "
+            "languages appear.[/]",
+            f"[b]Write counter[/]        {s.get('counter', '-')}",
+            "  [dim]How many times settings have been saved to the camera - it rises by "
+            "one on each Commit or Revert.[/]",
+            f"[b]Settings block[/]       {s.get('block_size', '-')} bytes",
+            "  [dim]Size of the settings area read back; a check that the read worked.[/]",
+            f"[b]Transport[/]            {s.get('transport', '-')}   [dim]·[/]   "
+            f"[b]backend[/] {self._backend_name or '-'}",
+            "  [dim]How the tool talks to the camera over USB.[/]",
+            f"[b]Backup file[/]          {backup_txt}",
+            "  [dim]A saved copy of the settings, in the folder you launched from.[/]",
+        ]))
+
+        # Languages tab: the full set when on/staged; otherwise the region's own
+        # set when we can name it, else the full set shown as what Enable exposes.
         if flag == 1 or staged:
-            langs = z50data.language_set(flag, staged)
-            cap = f"{len(langs)} languages (+ others)"
-        elif rd.get("languages"):
-            langs = rd["languages"]
-            cap = f"region {region} set ({len(langs)})"
+            langs = z50data.LANG_FULL
+            head = f"[b]All menu languages - {len(langs)}[/]"
+            note = "  [#e3b341](preview, not saved)[/]" if (staged and flag != 1) else ""
+            sub = "Every language above is available in the camera menu."
         else:
-            langs = z50data.language_set(flag, staged)
-            cap = f"{len(langs)} languages"
-        note = "   [dim]staged, not saved[/]" if (staged and flag != 1) else ""
-        self.query_one("#languages", Static).update(
-            "   ".join(langs) + f"\n\n[dim]{cap}[/]{note}")
+            region_langs = (regiondata.region_language_names(region)
+                            if region is not None else None)
+            note = ""
+            if region_langs:
+                langs = region_langs
+                where = f"Region {region}" + (f" - {market}" if market else "")
+                head = f"[b]{where}: {len(langs)} languages[/]"
+                sub = "This is what the camera shows now. Press Enable to get all of them."
+            else:
+                langs = z50data.LANG_FULL
+                head = f"[b]Locked - press Enable for all {len(langs)}[/]"
+                sub = "The list above is the full set that unlocking exposes."
+        body = "   ".join(langs)
+        self.query_one("#languages", Static).update(f"{head}{note}\n\n{body}\n\n[dim]{sub}[/]")
 
     # -- actions ---------------------------------------------------------
     def action_refresh(self) -> None:
@@ -261,12 +356,7 @@ class UnlockTUI(App):
         s = backend.read_status()
         self.call_from_thread(self.render_status, s)
         if s.get("error"):
-            self.call_from_thread(self.log_line, f"[#ff6b6b]{s['error']}[/]")
-
-    def action_info(self) -> None:
-        s = self._status
-        self.log_line(f"{s.get('model', '?')}  firmware {s.get('firmware', '?')}"
-                      if s.get("connected") else "no camera")
+            self.call_from_thread(self.log_line, f"[#ff7b72]{s['error']}[/]")
 
     def action_read(self) -> None:
         if self._demo:
@@ -278,23 +368,23 @@ class UnlockTUI(App):
         if self._demo:
             self._demo = "staged"
             self.render_status(demo_status(self._demo))
-            self.log_line("demo: staged flag[16]=0x01 (NOT committed)")
+            self.log_line("demo: all languages staged (NOT committed)")
             return
         self._run_write(lambda: backend.apply_flag(1, commit=False), refresh=True)
 
     def action_commit(self) -> None:
         self._guarded_write(
-            "Commit flag[16]=0x01 permanently to the camera?\n"
-            "This increments the write counter.",
+            "Turn the full language menu ON permanently?\n"
+            "This writes to the camera and increments the write counter.",
             lambda: backend.apply_flag(1, commit=True),
-            demo_state="unlocked", demo_msg="demo: COMMITTED flag[16]=0x01")
+            demo_state="unlocked", demo_msg="demo: committed - all languages ON")
 
     def action_revert(self) -> None:
         self._guarded_write(
-            "Revert flag[16]=0x00 (locked: Chinese + English)?\n"
-            "This increments the write counter.",
+            "Go back to the region-locked language set?\n"
+            "This writes to the camera and increments the write counter.",
             lambda: backend.apply_flag(0, commit=True),
-            demo_state="locked", demo_msg="demo: reverted flag[16]=0x00")
+            demo_state="locked", demo_msg="demo: reverted to region-locked")
 
     def _guarded_write(self, message, fn, demo_state, demo_msg) -> None:
         if self._demo:
@@ -305,7 +395,7 @@ class UnlockTUI(App):
             if not ok:
                 return
             if not self._allow:
-                self.log_line("[#f0b429]refused: pass --allow-commit to permit a write[/]")
+                self.log_line("[#e3b341]refused: pass --allow-commit to permit a write[/]")
                 return
             self._run_write(fn, refresh=True)
 
@@ -332,20 +422,22 @@ class UnlockTUI(App):
             self.call_from_thread(self.render_status, s)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        action = {"info": self.action_info, "read": self.action_read, "enable": self.action_enable,
+        action = {"read": self.action_read, "enable": self.action_enable,
                   "commit": self.action_commit, "revert": self.action_revert,
                   "refresh": self.action_refresh}.get(event.button.id)
         if action:
             action()
 
 
-def _screenshot(path: str, state: str) -> None:
+def _screenshot(path: str, state: str, tab: str = "status") -> None:
     import asyncio
 
     app = UnlockTUI(demo=state)
 
     async def run() -> None:
         async with app.run_test(size=(118, 40)) as pilot:
+            await pilot.pause()
+            app.query_one("#tabs", TabbedContent).active = f"tab-{tab}"
             await pilot.pause()
             app.save_screenshot(path)
 
@@ -360,9 +452,11 @@ def main() -> None:
                     choices=("locked", "staged", "unlocked", "asleep", "notfound"))
     ap.add_argument("--allow-commit", action="store_true", help="permit Commit/Revert writes")
     ap.add_argument("--screenshot", help="render a screenshot (SVG) and exit")
+    ap.add_argument("--tab", default="status", choices=("status", "langs", "details", "help"),
+                    help="which tab to show in the screenshot")
     args = ap.parse_args()
     if args.screenshot:
-        _screenshot(args.screenshot, args.state)
+        _screenshot(args.screenshot, args.state, args.tab)
         return
     UnlockTUI(demo=args.state if args.demo else None, allow_commit=args.allow_commit).run()
 

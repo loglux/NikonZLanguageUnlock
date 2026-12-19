@@ -56,19 +56,19 @@ REGION_LANGS: dict[int, tuple[int, ...]] = {
     10: (4, 7, 15),
 }
 
-# region code -> (market name, confirmed)
+# region code -> (market name, confirmed). English: this is UI-facing data.
 REGION_NAMES: dict[int, tuple[str, bool]] = {
-    0: ("Тайвань / Гонконг", True),
-    1: ("Китай (материк)", True),
-    2: ("Америки", True),
-    3: ("Америки", True),
-    4: ("Европа", True),
-    5: ("Азия", True),
-    6: ("Азия", True),
-    7: ("Азия", True),
-    8: ("Индия?", False),
-    9: ("Азия (узкий)", False),
-    10: ("Африка?", False),
+    0: ("Taiwan / Hong Kong", True),
+    1: ("China (mainland)", True),
+    2: ("Americas", True),
+    3: ("Americas", True),
+    4: ("Europe", True),
+    5: ("Asia", True),
+    6: ("Asia", True),
+    7: ("Asia", True),
+    8: ("India?", False),
+    9: ("Asia (narrow)", False),
+    10: ("Africa?", False),
 }
 
 # Models whose firmware uses these Z 50-derived tables (EXPEED 6, legacy scheme).
@@ -133,21 +133,20 @@ def describe(model: str | None, flag: int | None, region: int | None) -> dict:
     note = None
 
     if region is None:
-        note = "регион не прочитан (камера не ответила на 0xF006)"
+        note = "region not read (camera did not answer 0xF006)"
         return {"unlocked": unlocked, "supported": supported, "region": None,
                 "market": None, "languages": None, "note": note}
 
     if supported:
         market = region_market(region)
         if unlocked:
-            note = "разблокировано — показываются все языки; регион не влияет"
+            note = "all menu languages shown; region has no effect"
         else:
             languages = region_language_names(region)
             if languages is None:
-                note = f"регион {region}: набор языков неизвестен"
+                note = f"region {region}: language set not in tables"
     else:
-        note = ("модель не из проверенного списка — таблица регионов "
-                "(по Z 50) для неё не подтверждена; показан только сырой код")
+        note = "language names not derived for this model; raw region code only"
 
     return {"unlocked": unlocked, "supported": supported, "region": region,
             "market": market, "languages": languages, "note": note}

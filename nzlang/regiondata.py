@@ -71,14 +71,17 @@ REGION_NAMES: dict[int, tuple[str, bool]] = {
     10: ("Africa?", False),
 }
 
-# Models whose firmware uses these region tables (EXPEED 6, legacy scheme). The
-# region allow-tables are byte-identical in the decrypted Z 50, Z 5, Z 6 and Z 7II
-# firmware (region 4's 22 IDs plus the per-region blocks match exactly), so canonical
-# numbering is shared across the family; the rest are asserted on that basis. The
-# newer bodies (Zf, Z5II, Z50II, Z6III, ZR) use a different firmware scheme and are
+# Nikon Z bodies by image-processor generation. The camera does not report its SoC,
+# so we derive it from the model name. EXPEED 6 bodies share one firmware scheme and
+# one region/language table — the region allow-tables are byte-identical in the
+# decrypted Z 50, Z 5, Z 6 and Z 7II firmware (region 4's 22 IDs plus the per-region
+# blocks match exactly) — so the canonical numbering applies to the whole EXPEED 6
+# family. EXPEED 7 bodies use a newer, not-yet-decryptable scheme, so their tables are
 # NOT asserted — only the lock state is shown for them.
-_SUPPORTED = {"Z50", "Z5", "ZFC", "Z30", "Z6", "Z6II", "Z7", "Z7II"}
-_NEWER = {"ZR", "ZF", "Z5II", "Z50II", "Z6III", "Z8", "Z9"}
+_EXPEED6 = frozenset({"Z6", "Z7", "Z50", "Z5", "Z6II", "Z7II", "ZFC", "Z30"})
+_EXPEED7 = frozenset({"Z9", "Z8", "ZF", "Z6III", "Z50II", "Z5II", "ZR"})
+_SUPPORTED = _EXPEED6   # region tables verified for these
+_NEWER = _EXPEED7
 
 
 def _norm(model: str | None) -> str:
@@ -92,6 +95,17 @@ def is_supported_model(model: str | None) -> bool:
     if m in _NEWER:
         return False
     return m in _SUPPORTED
+
+
+def expeed_generation(model: str | None) -> str | None:
+    """'EXPEED 6' / 'EXPEED 7' for a known Nikon Z body, else None. Derived from the
+    model name — the camera does not report its processor over USB."""
+    m = _norm(model)
+    if m in _EXPEED6:
+        return "EXPEED 6"
+    if m in _EXPEED7:
+        return "EXPEED 7"
+    return None
 
 
 def lang_name(lang_id: int) -> tuple[str, bool]:

@@ -248,6 +248,7 @@ class UnlockTUI(App):
             self.query_one("#camera", Static).update(
                 f"Model      [b]{s.get('model', '?')}[/]\n"
                 f"Firmware   [b]{s.get('firmware', '?')}[/]\n"
+                f"Processor  [b]{regiondata.expeed_generation(s.get('model')) or 'unknown'}[/]\n"
                 f"Mode       {s.get('transport', '-')}")
             self.query_one("#config", Static).update("[dim]-[/]")
             self.query_one("#languages", Static).update("[dim]-[/]")
@@ -293,6 +294,7 @@ class UnlockTUI(App):
         self.query_one("#camera", Static).update(
             f"Model      [b]{s.get('model', '?')}[/]\n"
             f"Firmware   [b]{s.get('firmware', '?')}[/]\n"
+            f"Processor  [b]{regiondata.expeed_generation(s.get('model')) or 'unknown'}[/]\n"
             f"Region     {region_txt}\n"
             f"Mode       {s.get('transport', '-')}\n"
             f"USB id     {s.get('usb') or '-'}\n"

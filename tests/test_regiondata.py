@@ -45,6 +45,17 @@ def test_supported_model():
     assert regiondata.is_supported_model(None) is False
 
 
+def test_expeed_generation():
+    assert regiondata.expeed_generation("Z 50") == "EXPEED 6"
+    assert regiondata.expeed_generation("Z 7II") == "EXPEED 6"
+    assert regiondata.expeed_generation("Z fc") == "EXPEED 6"
+    assert regiondata.expeed_generation("ZR") == "EXPEED 7"
+    assert regiondata.expeed_generation("Z 6III") == "EXPEED 7"
+    assert regiondata.expeed_generation("Z 8") == "EXPEED 7"
+    assert regiondata.expeed_generation("Totally Unknown") is None
+    assert regiondata.expeed_generation(None) is None
+
+
 def test_describe_locked_supported():
     d = regiondata.describe("Z 50", 0, 1)        # region 1 = mainland China
     assert d["supported"] is True

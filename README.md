@@ -98,9 +98,15 @@ looking at the region. A dump of the settings block before and after the unlock 
 two bytes: the language byte (`00` → `01`) and the camera's own write counter at `0x1FFF8`, which
 goes up by one on every write.
 
-**Preview** stages the byte without saving, so you can check the camera menu; **Unlock** saves it;
-**Lock** puts `0` back, and the region's languages return. `Unlock`/`Lock` ask for confirmation and
-need `--allow-commit`.
+The app has three buttons for this:
+
+- **Preview** turns all languages on to try, without saving anything, so you can look at the camera
+  menu first.
+- **Unlock** saves it: all languages stay on.
+- **Lock** undoes the unlock: the camera goes back to its region's languages.
+
+Unlock and Lock write to the camera, so they ask you to confirm, and they work only when nzlang is
+started with `--allow-commit`.
 
 ### Regions and their languages
 

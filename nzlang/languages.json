@@ -1,10 +1,10 @@
 {
-  "locked": ["English", "Chinese (Simplified)"],
+  "locked": ["English", "中文(简体)"],
   "full": [
-    "English", "Chinese (Simplified)", "Chinese (Traditional)", "Japanese", "Thai",
-    "Arabic", "Russian", "Ukrainian", "Czech", "Polish", "Hungarian", "German",
-    "French", "Italian", "Spanish", "Portuguese (BR)", "Portuguese (PT)", "Dutch",
-    "Danish", "Norwegian", "Finnish", "Swedish", "Turkish", "Greek", "Romanian",
-    "Indonesian"
+    "Български", "Čeština", "Dansk", "Deutsch", "English", "Español",
+    "Ελληνικά", "Français", "Indonesia", "Italiano", "Magyar", "Nederlands",
+    "Norsk", "Polski", "Português (BR)", "Português (PT)", "Русский", "Română",
+    "Srpski", "Suomi", "Svenska", "Türkçe", "Українська", "عربي",
+    "中文(简体)", "中文(繁體)", "हिन्दी", "日本語", "한글", "فارسی", "ภาษาไทย"
   ]
 }

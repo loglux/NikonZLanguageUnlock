@@ -11,26 +11,29 @@ These tables were reverse-engineered from the Nikon Z 50 (C 2.60) firmware:
   * REGION_NAMES  — region code -> (market name, confirmed?)
 
 The language-ID numbering is Nikon's global alphabetical order (shared across
-models). IDs 0-20 and 29/30 are confirmed (alphabetical order + region semantics);
-the later IDs are a self-consistent hypothesis pending on-camera confirmation and
-are marked confirmed=False. Pure data + helpers, no I/O.
+models). IDs 0-23 are confirmed against the real Z 50 menu order (31 languages,
+read off the camera) plus region semantics; 29/30 by region 0/1 (China/Taiwan).
+The remaining Asian IDs are not yet pinned and fall through to "langID N". Pure
+data + helpers, no I/O.
 """
 from __future__ import annotations
 
-# language ID -> (name, confirmed)
+# language ID -> (name, confirmed). langID = 0-based position in Nikon's global
+# alphabetical language list. IDs 0-23 confirmed against the real Z 50 menu order
+# (Български is first, which is why English lands on 4) plus region semantics;
+# 29/30 confirmed by region 0/1 (China/Taiwan). The Asian IDs 24,26,27,28,32,35
+# (Hindi / 日本語 / 한글 / فارسی / ภาษาไทย + a global-only entry) are not yet pinned —
+# the global list inserts ~5 non-Z50 languages between Arabic and Chinese — so they
+# fall through to "langID N" and read as tentative.
 LANG_NAMES: dict[int, tuple[str, bool]] = {
-    0: ("Čeština", True), 1: ("Dansk", True), 2: ("Deutsch", True),
-    3: ("Eesti", False),  # not built on the Z 50 — inferred global-list slot
-    4: ("English", True), 5: ("Español", True), 6: ("Ελληνικά", True),
-    7: ("Français", True), 8: ("Indonesia", True), 9: ("Italiano", True),
-    10: ("Magyar", True), 11: ("Nederlands", True), 12: ("Norsk", True),
-    13: ("Polski", True), 14: ("Português (BR)", True), 15: ("Português (PT)", True),
-    16: ("Русский", True), 17: ("Română", True), 18: ("Suomi", True),
-    19: ("Svenska", True), 20: ("Türkçe", True),
-    21: ("עברית", False), 22: ("Українська", False), 23: ("Български / Srpski", False),
-    24: ("日本語", False), 26: ("한글", False), 27: ("ภาษาไทย", False),
-    28: ("हिन्दी", False), 29: ("中文 (简体)", True), 30: ("中文 (繁體)", True),
-    32: ("عربي", False), 35: ("فارسی", False),
+    0: ("Български", True), 1: ("Čeština", True), 2: ("Dansk", True), 3: ("Deutsch", True),
+    4: ("English", True), 5: ("Español", True), 6: ("Ελληνικά", True), 7: ("Français", True),
+    8: ("Indonesia", True), 9: ("Italiano", True), 10: ("Magyar", True), 11: ("Nederlands", True),
+    12: ("Norsk", True), 13: ("Polski", True), 14: ("Português (BR)", True),
+    15: ("Português (PT)", True), 16: ("Русский", True), 17: ("Română", True),
+    18: ("Srpski", True), 19: ("Suomi", True), 20: ("Svenska", True), 21: ("Türkçe", True),
+    22: ("Українська", True), 23: ("عربي", True),
+    29: ("中文(简体)", True), 30: ("中文(繁體)", True),
 }
 
 # region code -> allowed language IDs (locked set), decoded from the Z 50 firmware

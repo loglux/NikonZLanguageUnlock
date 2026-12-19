@@ -40,7 +40,7 @@ _BUTTON_TIPS = {
     "read": "Save the camera's current settings to backup.bin before you change anything.",
     "enable": "Preview the full language menu (staged only - nothing is written until Commit).",
     "commit": "Write the change permanently to the camera (needs --allow-commit).",
-    "revert": "Put the camera back to its region-locked language set.",
+    "revert": "Write the camera back to its region-only languages - permanent, needs --allow-commit.",
     "refresh": "Read the camera again.",
 }
 
@@ -55,9 +55,9 @@ _HELP = """\
   3.  [b]Commit[/]       (F4)    Saves it for good.
       Commit only works if you start the app with  --allow-commit .
 
-[b]Undo[/]
-  [b]Revert[/]  (F6)   Put the camera back to its region languages,
-                 or restore the backup.bin you saved.
+[b]Undo (re-lock)[/]
+  [b]Re-lock[/]  (F6)   Write the camera back to its region-only languages
+                  (permanent). Or restore the backup.bin you saved.
 
 [b]Other keys[/]
   [b]Refresh[/] (F5) reads the camera again  ·  [b]F1[/] switches tabs  ·  [b]F10[/] quits.
@@ -122,7 +122,7 @@ class UnlockTUI(App):
         Binding("f2", "read", "Read backup"),
         Binding("f3", "enable", "Enable"),
         Binding("f4", "commit", "Commit"),
-        Binding("f6", "revert", "Revert"),
+        Binding("f6", "revert", "Re-lock"),
         Binding("f5", "refresh", "Refresh"),
         Binding("f10", "quit", "Quit"),
     ]
@@ -185,7 +185,7 @@ class UnlockTUI(App):
             yield Button("Read backup", id="read")
             yield Button("Enable (preview)", variant="success", id="enable")
             yield Button("Commit", variant="error", id="commit")
-            yield Button("Revert", variant="warning", id="revert")
+            yield Button("Re-lock", variant="warning", id="revert")
             yield Button("Refresh", variant="primary", id="refresh")
         yield RichLog(id="log", markup=True)
         yield Footer()
@@ -311,8 +311,8 @@ class UnlockTUI(App):
             "  [dim]The camera's market / destination. While locked, it decides which "
             "languages appear.[/]",
             f"[b]Write counter[/]        {s.get('counter', '-')}",
-            "  [dim]How many times settings have been saved to the camera - it rises by "
-            "one on each Commit or Revert.[/]",
+            "  [dim]How many times settings were saved to the camera - rises by one on "
+            "each Commit or Re-lock, and never resets.[/]",
             f"[b]Settings block[/]       {s.get('block_size', '-')} bytes",
             "  [dim]Size of the settings area read back; a check that the read worked.[/]",
             f"[b]Transport[/]            {s.get('transport', '-')}   [dim]·[/]   "

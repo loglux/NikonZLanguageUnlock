@@ -71,9 +71,12 @@ REGION_NAMES: dict[int, tuple[str, bool]] = {
     10: ("Africa?", False),
 }
 
-# Models whose firmware uses these Z 50-derived tables (EXPEED 6, legacy scheme).
-# The newer bodies (Zf, Z5II, Z50II, Z6III, ZR) use a different firmware scheme and
-# are NOT asserted — only the lock state is shown for them.
+# Models whose firmware uses these region tables (EXPEED 6, legacy scheme). The
+# region allow-tables are byte-identical in the decrypted Z 50, Z 5, Z 6 and Z 7II
+# firmware (region 4's 22 IDs plus the per-region blocks match exactly), so canonical
+# numbering is shared across the family; the rest are asserted on that basis. The
+# newer bodies (Zf, Z5II, Z50II, Z6III, ZR) use a different firmware scheme and are
+# NOT asserted — only the lock state is shown for them.
 _SUPPORTED = {"Z50", "Z5", "ZFC", "Z30", "Z6", "Z6II", "Z7", "Z7II"}
 _NEWER = {"ZR", "ZF", "Z5II", "Z50II", "Z6III", "Z8", "Z9"}
 

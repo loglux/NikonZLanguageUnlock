@@ -82,13 +82,21 @@ is_language_allowed(language):
 The region tables are byte-identical in the Z 5, Z 6 and Z 7 II firmware, and the same byte unlocks
 the EXPEED 7 Nikon ZR (see [Which cameras](#which-cameras)).
 
-### What nzlang changes, and what it does not
+### What the unlock does
 
-nzlang sets the language byte to `1`. The check then allows every language before it looks at the
-region, so the menu offers all 31. **The region code is not changed**: nzlang only reads it, to show
-it. Nothing else about the camera changes. A dump of the settings block before and after the unlock
-differs in exactly two bytes: the language byte (`00` → `01`) and the camera's own write counter at
-`0x1FFF8`, which goes up by one on every write.
+The unlock makes **every menu language available, whatever the camera's region**. After it, the
+camera menu offers all 31:
+
+Български, Čeština, Dansk, Deutsch, English, Español, Ελληνικά, Français, Indonesia, Italiano,
+Magyar, Nederlands, Norsk, Polski, Português (BR), Português (PT), Русский, Română, Srpski, Suomi,
+Svenska, Türkçe, Українська, عربي, 中文 (简体), 中文 (繁體), हिन्दी, 日本語, 한글, فارسی, ภาษาไทย.
+
+**The region stays the same.** nzlang does not change it; it only reads it, to show it.
+
+To do this, nzlang sets the language byte to `1`, so the check above allows every language without
+looking at the region. A dump of the settings block before and after the unlock differs in exactly
+two bytes: the language byte (`00` → `01`) and the camera's own write counter at `0x1FFF8`, which
+goes up by one on every write.
 
 **Preview** stages the byte without saving, so you can check the camera menu; **Unlock** saves it;
 **Lock** puts `0` back, and the region's languages return. `Unlock`/`Lock` ask for confirmation and

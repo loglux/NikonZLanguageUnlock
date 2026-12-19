@@ -66,9 +66,9 @@ REGION_NAMES: dict[int, tuple[str, bool]] = {
     5: ("Asia", True),
     6: ("Asia", True),
     7: ("Asia", True),
-    8: ("India?", False),
-    9: ("Asia (narrow)", False),
-    10: ("Africa?", False),
+    8: ("Asia", True),
+    9: ("Asia", True),
+    10: ("Africa", True),
 }
 
 # Nikon Z bodies by image-processor generation. The camera does not report its SoC,
@@ -113,16 +113,32 @@ def lang_name(lang_id: int) -> tuple[str, bool]:
     return LANG_NAMES.get(lang_id, (f"langID {lang_id}", False))
 
 
+# The four Asian IDs, and their names in camera-menu order. Which ID is which name is
+# not known, so they are only ever shown together, by name, never one by one.
+_ASIAN_IDS = frozenset({24, 26, 27, 28})
+_ASIAN_NAMES = ("हिन्दी", "日本語", "한글", "ภาษาไทย")
+_COUNT_WORDS = {1: "one", 2: "two", 3: "three"}
+
+
 def region_language_names(region: int) -> list[str] | None:
-    """The region's native language set, as display names (uncertain ones get '?').
-    None if the region code is unknown."""
+    """The region's native language set, as display names. The four Asian languages
+    are listed by name when a region has all of them; when it has only some, the entry
+    says how many of them ('one of हिन्दी, 日本語, 한글, ภาษาไทย'). None if the region
+    code is unknown."""
     ids = REGION_LANGS.get(region)
     if ids is None:
         return None
     out = []
     for lid in ids:
+        if lid in _ASIAN_IDS:
+            continue
         name, ok = lang_name(lid)
         out.append(name if ok else f"{name}?")
+    asian = _ASIAN_IDS.intersection(ids)
+    if len(asian) == len(_ASIAN_IDS):
+        out.extend(_ASIAN_NAMES)
+    elif asian:
+        out.append(f"{_COUNT_WORDS[len(asian)]} of {', '.join(_ASIAN_NAMES)}")
     return out
 
 

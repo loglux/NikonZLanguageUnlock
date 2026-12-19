@@ -24,7 +24,26 @@ def test_confirmed_vs_tentative_names():
     assert regiondata.lang_name(29)[1] is True
     assert regiondata.lang_name(24)[1] is False          # Asian late part: tentative
     assert regiondata.region_language_names(5)[0] == "English"
-    assert any(x.endswith("?") for x in regiondata.region_language_names(5))  # tentative marked
+
+
+ASIAN_MENU_ORDER = ["हिन्दी", "日本語", "한글", "ภาษาไทย"]
+
+
+def test_asian_languages_listed_by_name_in_menu_order():
+    names = regiondata.region_language_names(5)
+    assert names[-4:] == ASIAN_MENU_ORDER
+    assert not any("langID" in n or n.endswith("?") for n in names)
+
+
+def test_partial_asian_sets_say_how_many():
+    four = ", ".join(ASIAN_MENU_ORDER)
+    assert regiondata.region_language_names(8) == ["English", f"one of {four}"]
+    assert regiondata.region_language_names(9) == ["English", f"two of {four}"]
+
+
+def test_market_names_have_a_single_question_mark():
+    for code in regiondata.REGION_NAMES:
+        assert "??" not in regiondata.region_market(code)
 
 
 def test_unknown_region_and_lang():

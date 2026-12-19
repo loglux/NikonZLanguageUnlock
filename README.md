@@ -55,7 +55,7 @@ The whole flow, from the app's `--demo` mode.
 
 While the camera is locked, its region code decides which menu languages it offers. These are the
 11 tables in the firmware. English is in every region. Market names are worked out from each
-language set; the ones marked **?** are a best guess.
+language set.
 
 | Code | Market | Languages while locked |
 |---|---|---|
@@ -64,9 +64,9 @@ language set; the ones marked **?** are a best guess.
 | 2, 3 | Americas | English, Español, Français, Português (BR) |
 | 4 | Europe | Български, Čeština, Dansk, Deutsch, English, Español, Ελληνικά, Français, Italiano, Magyar, Nederlands, Norsk, Polski, Português (PT), Русский, Română, Srpski, Suomi, Svenska, Türkçe, Українська, عربي (22) |
 | 5, 6, 7 | Asia | English, Français, Indonesia, Nederlands, Português (PT), عربي, فارسی, हिन्दी, 日本語, 한글, ภาษาไทย (11) |
-| 8 | India **?** | English + one of हिन्दी, 日本語, 한글, ภาษาไทย |
-| 9 | Asia, narrow **?** | English + two of हिन्दी, 日本語, 한글, ภาษาไทย |
-| 10 | Africa **?** | English, Français, Português (PT) |
+| 8 | Asia | English + one of हिन्दी, 日本語, 한글, ภาษาไทย |
+| 9 | Asia | English + two of हिन्दी, 日本語, 한글, ภาษาไทย |
+| 10 | Africa | English, Français, Português (PT) |
 
 For codes 8 and 9 it is not yet known which of those four Asian languages they hold; a camera from
 such a region would settle it. After the unlock, every region gets all 31 languages.

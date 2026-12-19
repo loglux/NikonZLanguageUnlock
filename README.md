@@ -1,7 +1,8 @@
 # Nikon Z Language Unlock
 
 A small **cross-platform terminal app** (Textual) that unlocks the full menu-language list on
-region-locked Nikon Z bodies over USB. A China-market Z 50, for example, offers only
+region-locked Nikon Z bodies over USB. It is made for EXPEED 6 bodies such as the Z 50, and is
+also confirmed on the EXPEED 7 Nikon ZR. A China-market Z 50, for example, offers only
 English and Chinese; after the unlock it offers all 31 languages the firmware carries. It reads the
 camera live, shows its region and which languages that region allows, lets you preview the change,
 and only then writes it. **The firmware is never touched.** Only one byte in the settings block

@@ -2,16 +2,18 @@
 from nzlang import regiondata
 
 
-def test_region0_is_china_english_and_chinese():
-    assert regiondata.region_market(0).startswith("Китай")
-    langs = regiondata.region_language_names(0)
+def test_region1_is_china_simplified():
+    # A real mainland Z 50 reports region 1: {English, 简体}.
+    assert regiondata.region_market(1).startswith("Китай")
+    langs = regiondata.region_language_names(1)
     assert langs is not None
     assert "English" in langs
     assert any("简体" in x for x in langs)  # Chinese (Simplified)
 
 
-def test_region1_chinese_traditional():
-    langs = regiondata.region_language_names(1)
+def test_region0_chinese_traditional():
+    assert "Тайвань" in regiondata.region_market(0)
+    langs = regiondata.region_language_names(0)
     assert langs is not None and "English" in langs
     assert any("繁體" in x for x in langs)
 
@@ -44,7 +46,7 @@ def test_supported_model():
 
 
 def test_describe_locked_supported():
-    d = regiondata.describe("Z 50", 0, 0)
+    d = regiondata.describe("Z 50", 0, 1)        # region 1 = mainland China
     assert d["supported"] is True
     assert d["unlocked"] is False
     assert d["market"].startswith("Китай")

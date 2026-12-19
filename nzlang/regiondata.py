@@ -12,7 +12,8 @@ These tables were reverse-engineered from the Nikon Z 50 (C 2.60) firmware:
 
 The language-ID numbering is Nikon's global alphabetical order (shared across
 models). IDs 0-23 are confirmed against the real Z 50 menu order (31 languages,
-read off the camera) plus region semantics; 29/30 by region 0/1 (China/Taiwan).
+read off the camera) plus region semantics; 30/29 by region 1/0 (a real mainland
+camera reports region 1 = {English, 简体}, so 30 = 简体 and 29 = 繁體).
 The remaining Asian IDs are not yet pinned and fall through to "langID N". Pure
 data + helpers, no I/O.
 """
@@ -21,7 +22,7 @@ from __future__ import annotations
 # language ID -> (name, confirmed). langID = 0-based position in Nikon's global
 # alphabetical language list. IDs 0-23 confirmed against the real Z 50 menu order
 # (Български is first, which is why English lands on 4) plus region semantics;
-# 29/30 confirmed by region 0/1 (China/Taiwan). The Asian IDs 24,26,27,28,32,35
+# 30/29 confirmed by region 1/0 (mainland China / Taiwan-HK). The Asian IDs 24,26,27,28,32,35
 # (Hindi / 日本語 / 한글 / فارسی / ภาษาไทย + a global-only entry) are not yet pinned —
 # the global list inserts ~5 non-Z50 languages between Arabic and Chinese — so they
 # fall through to "langID N" and read as tentative.
@@ -33,7 +34,9 @@ LANG_NAMES: dict[int, tuple[str, bool]] = {
     15: ("Português (PT)", True), 16: ("Русский", True), 17: ("Română", True),
     18: ("Srpski", True), 19: ("Suomi", True), 20: ("Svenska", True), 21: ("Türkçe", True),
     22: ("Українська", True), 23: ("عربي", True),
-    29: ("中文(简体)", True), 30: ("中文(繁體)", True),
+    # Swapped after reading a real mainland-China Z 50: it reports region 1, whose
+    # locked set is {4, 30}, so langID 30 is 简体 (and 29, region 0, is 繁體).
+    29: ("中文(繁體)", True), 30: ("中文(简体)", True),
 }
 
 # region code -> allowed language IDs (locked set), decoded from the Z 50 firmware
@@ -53,8 +56,8 @@ REGION_LANGS: dict[int, tuple[int, ...]] = {
 
 # region code -> (market name, confirmed)
 REGION_NAMES: dict[int, tuple[str, bool]] = {
-    0: ("Китай (материк)", True),
-    1: ("Тайвань / Гонконг", True),
+    0: ("Тайвань / Гонконг", True),
+    1: ("Китай (материк)", True),
     2: ("Америки", True),
     3: ("Америки", True),
     4: ("Европа", True),

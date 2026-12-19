@@ -60,7 +60,7 @@ language set.
 | Code | Market | Languages while locked |
 |---|---|---|
 | 0 | Taiwan / Hong Kong | English, 中文 (繁體) |
-| 1 | China (mainland) — *read from a real Z 50* | English, 中文 (简体) |
+| 1 | China (mainland) | English, 中文 (简体) |
 | 2, 3 | Americas | English, Español, Français, Português (BR) |
 | 4 | Europe | Български, Čeština, Dansk, Deutsch, English, Español, Ελληνικά, Français, Italiano, Magyar, Nederlands, Norsk, Polski, Português (PT), Русский, Română, Srpski, Suomi, Svenska, Türkçe, Українська, عربي (22) |
 | 5, 6, 7 | Asia | English, Français, Indonesia, Nederlands, Português (PT), عربي, فارسی, हिन्दी, 日本語, 한글, ภาษาไทย (11) |

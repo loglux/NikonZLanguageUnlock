@@ -79,6 +79,9 @@ is_language_allowed(language):
     return language in region_table[region]    # the table below
 ```
 
+The region tables are byte-identical in the Z 5, Z 6 and Z 7 II firmware, and the same byte unlocks
+the EXPEED 7 Nikon ZR (see [Which cameras](#which-cameras)).
+
 ### What nzlang changes, and what it does not
 
 nzlang sets the language byte to `1`. The check then allows every language before it looks at the

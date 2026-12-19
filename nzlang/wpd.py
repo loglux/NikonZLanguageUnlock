@@ -377,8 +377,12 @@ def _write_flag_impl(value, commit):
             if commit:
                 if not _ok(cam.send(0x94FD, pkt_params(0xF030))):
                     raise RuntimeError("commit failed (WPD)")
-                return f"COMMITTED flag[16]=0x{value:02X} - power-cycle the camera"
-            return f"staged flag[16]=0x{value:02X} (NOT committed)"
+                return ("Unlocked - power-cycle the camera to see every language."
+                        if value == 1 else
+                        "Locked back to region languages - power-cycle the camera.")
+            return ("Previewing all languages (not saved yet)."
+                    if value == 1 else
+                    "Previewing the region-only set (not saved).")
         finally:
             _exit_service(cam)
 
@@ -393,7 +397,7 @@ def _save_backup_impl(path):
     from pathlib import Path
     dest = Path(path).resolve()
     dest.write_bytes(block)
-    return f"backup saved: {dest} ({len(block)} bytes)"
+    return f"Backup saved to {dest}"
 
 
 # Public entry points — always run the WPD work on a clean STA thread.

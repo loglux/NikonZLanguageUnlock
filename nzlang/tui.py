@@ -25,7 +25,6 @@ from textual.widgets import (
     Footer,
     Header,
     Label,
-    RichLog,
     Static,
     TabbedContent,
     TabPane,
@@ -155,16 +154,17 @@ class UnlockTUI(App):
     #camera { width: 1fr; }
     #actions { height: auto; padding: 1 1 0 1; }
     #actions Button { margin: 0 1 0 0; }
-    #log { height: 5; border: round #30363d; margin: 1 1 0 1; }
     #dialog { width: 62; height: auto; padding: 1 2; background: #161b22; border: round #bb8009; }
     #dialog-buttons { height: auto; align: right middle; padding-top: 1; }
     #dialog-buttons Button { margin: 0 0 0 2; }
     """
 
-    def __init__(self, demo: str | None = None, allow_commit: bool = False) -> None:
+    def __init__(self, demo: str | None = None, allow_commit: bool = False,
+                 logfile: str | None = None) -> None:
         super().__init__()
         self._demo = demo
         self._allow = allow_commit
+        self._logfile = logfile
         self._status: dict = {}
         self._backend_name = "demo" if demo else ""
 
@@ -191,7 +191,6 @@ class UnlockTUI(App):
             yield Button("Unlock", variant="error", id="commit")
             yield Button("Lock", variant="warning", id="revert")
             yield Button("Refresh", variant="primary", id="refresh")
-        yield RichLog(id="log", markup=True)
         yield Footer()
 
     def on_mount(self) -> None:
@@ -202,18 +201,23 @@ class UnlockTUI(App):
         self.query_one("#help", Static).border_title = "Help"
         for btn_id, tip in _BUTTON_TIPS.items():
             self.query_one(f"#{btn_id}", Button).tooltip = tip
-        if self._demo:
-            mode = f"demo ({self._demo})"
-        else:
+        if not self._demo:
             self._backend_name = backend.backend_name()
-            commits = "allowed" if self._allow else "off (pass --allow-commit)"
-            mode = f"backend: {self._backend_name} · commits {commits}"
-        self.log_line(f"[dim]{mode}[/]")
         self.action_refresh()
 
     # -- helpers ---------------------------------------------------------
-    def log_line(self, text: str) -> None:
-        self.query_one("#log", RichLog).write(text)
+    def toast(self, text: str, severity: str = "information") -> None:
+        """Action feedback and errors pop up briefly; errors linger longer. With
+        --log, the same lines are also appended to a file."""
+        self.notify(text, severity=severity, timeout=12 if severity == "error" else 6)
+        if self._logfile:
+            try:
+                import datetime
+                stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                with open(self._logfile, "a", encoding="utf-8") as fh:
+                    fh.write(f"{stamp} [{severity}] {text}\n")
+            except OSError:
+                pass
 
     def action_cycle_tab(self) -> None:
         tabs = self.query_one("#tabs", TabbedContent)
@@ -356,7 +360,6 @@ class UnlockTUI(App):
         if self._demo:
             self.render_status(demo_status(self._demo))
             return
-        self.log_line("reading camera ...")
         self._do_read()
 
     @work(thread=True)
@@ -364,11 +367,11 @@ class UnlockTUI(App):
         s = backend.read_status()
         self.call_from_thread(self.render_status, s)
         if s.get("error"):
-            self.call_from_thread(self.log_line, f"[#ff7b72]{s['error']}[/]")
+            self.call_from_thread(self.toast, s["error"], "error")
 
     def action_read(self) -> None:
         if self._demo:
-            self.log_line(f"demo: backup -> {Path('backup.bin').resolve()} (131068 bytes)")
+            self.toast(f"Backup would be saved to {Path('backup.bin').resolve()}")
             return
         self._run_write(backend.save_backup, refresh=True)
 
@@ -376,7 +379,7 @@ class UnlockTUI(App):
         if self._demo:
             self._demo = "staged"
             self.render_status(demo_status(self._demo))
-            self.log_line("demo: previewing all languages (not saved yet)")
+            self.toast("Previewing all languages (not saved yet).")
             return
         self._run_write(lambda: backend.apply_flag(1, commit=False), refresh=True)
 
@@ -405,7 +408,7 @@ class UnlockTUI(App):
             if not ok:
                 return
             if not self._allow:
-                self.log_line("[#e3b341]refused: pass --allow-commit to permit a write[/]")
+                self.toast("Writing is off - start the app with --allow-commit.", "warning")
                 return
             self._run_write(fn, refresh=True)
 
@@ -416,7 +419,7 @@ class UnlockTUI(App):
             if ok:
                 self._demo = demo_state
                 self.render_status(demo_status(self._demo))
-                self.log_line(demo_msg)
+                self.toast(demo_msg)
 
         self.push_screen(Confirm(message), after)
 
@@ -424,9 +427,10 @@ class UnlockTUI(App):
     def _run_write(self, fn, refresh: bool = False) -> None:
         try:
             msg = fn()
-        except Exception as exc:  # noqa: BLE001 - surface any device error in the log
+        except Exception as exc:  # noqa: BLE001 - surface any device error as a toast
             msg = f"error: {exc}"
-        self.call_from_thread(self.log_line, msg)
+        sev = "error" if msg.lower().startswith("error") else "information"
+        self.call_from_thread(self.toast, msg, sev)
         if refresh:
             s = backend.read_status()
             self.call_from_thread(self.render_status, s)
@@ -460,7 +464,10 @@ def main() -> None:
     ap.add_argument("--demo", action="store_true", help="run with sample data, no camera")
     ap.add_argument("--state", default="unlocked",
                     choices=("locked", "staged", "unlocked", "asleep", "notfound"))
-    ap.add_argument("--allow-commit", action="store_true", help="permit Commit/Revert writes")
+    ap.add_argument("--allow-commit", action="store_true", help="permit Unlock/Lock writes")
+    ap.add_argument("--log", nargs="?", const="nzlang.log", default=None,
+                    help="also append action results and errors to a log file "
+                         "(default nzlang.log in the current folder)")
     ap.add_argument("--screenshot", help="render a screenshot (SVG) and exit")
     ap.add_argument("--tab", default="status", choices=("status", "langs", "details", "help"),
                     help="which tab to show in the screenshot")
@@ -468,7 +475,8 @@ def main() -> None:
     if args.screenshot:
         _screenshot(args.screenshot, args.state, args.tab)
         return
-    UnlockTUI(demo=args.state if args.demo else None, allow_commit=args.allow_commit).run()
+    UnlockTUI(demo=args.state if args.demo else None, allow_commit=args.allow_commit,
+              logfile=args.log).run()
 
 
 if __name__ == "__main__":

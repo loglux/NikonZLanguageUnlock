@@ -89,8 +89,12 @@ def _usb_apply(value: int, commit: bool) -> str:
             _usb.write_flag(cam, value)
             if commit:
                 _usb.commit(cam)
-                return f"COMMITTED flag[16]=0x{value:02X} - power-cycle the camera"
-            return f"staged flag[16]=0x{value:02X} (NOT committed)"
+                return ("Unlocked - power-cycle the camera to see every language."
+                        if value == 1 else
+                        "Locked back to region languages - power-cycle the camera.")
+            return ("Previewing all languages (not saved yet)."
+                    if value == 1 else
+                    "Previewing the region-only set (not saved).")
         finally:
             _usb.exit_service(cam)
     finally:
@@ -112,7 +116,7 @@ def _usb_backup(path: str) -> str:
             data = _usb.read_config(cam)
             dest = Path(path).resolve()
             dest.write_bytes(data)
-            return f"backup saved: {dest} ({len(data)} bytes)"
+            return f"Backup saved to {dest}"
         finally:
             _usb.exit_service(cam)
     finally:

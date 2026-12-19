@@ -62,7 +62,6 @@ _HELP = """\
 
 [b]Undo[/]
   [b]Lock[/]  (F6)   Writes the camera back to its region-only languages (permanent).
-             Or restore the backup.bin you saved.
 
 [b]A note on writes[/]
   Unlock and Lock both write to the camera, and its write counter rises by

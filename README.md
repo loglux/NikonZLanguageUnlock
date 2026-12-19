@@ -51,6 +51,26 @@ The whole flow, from the app's `--demo` mode.
 - **Other EXPEED 7 bodies** (Z 8, Z 9, Z f, Z 6III, Z 50II, Z 5II) use a newer firmware format whose
   region tables have not been examined; the unlock itself has not been tested on them.
 
+## Regions and their languages
+
+While the camera is locked, its region code decides which menu languages it offers. These are the
+11 tables in the firmware. English is in every region. Market names are worked out from each
+language set; the ones marked **?** are a best guess.
+
+| Code | Market | Languages while locked |
+|---|---|---|
+| 0 | Taiwan / Hong Kong | English, 中文 (繁體) |
+| 1 | China (mainland) — *read from a real Z 50* | English, 中文 (简体) |
+| 2, 3 | Americas | English, Español, Français, Português (BR) |
+| 4 | Europe | Български, Čeština, Dansk, Deutsch, English, Español, Ελληνικά, Français, Italiano, Magyar, Nederlands, Norsk, Polski, Português (PT), Русский, Română, Srpski, Suomi, Svenska, Türkçe, Українська, عربي (22) |
+| 5, 6, 7 | Asia | English, Français, Indonesia, Nederlands, Português (PT), عربي, فارسی, हिन्दी, 日本語, 한글, ภาษาไทย (11) |
+| 8 | India **?** | English + one of हिन्दी, 日本語, 한글, ภาษาไทย |
+| 9 | Asia, narrow **?** | English + two of हिन्दी, 日本語, 한글, ภาษาไทย |
+| 10 | Africa **?** | English, Français, Português (PT) |
+
+For codes 8 and 9 it is not yet known which of those four Asian languages they hold; a camera from
+such a region would settle it. After the unlock, every region gets all 31 languages.
+
 ## How it works
 
 - Talks to the camera over **PTP**. On **Windows** it uses the camera's **native driver (WPD)** —

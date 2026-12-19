@@ -20,7 +20,7 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import Button, Footer, Label, RichLog, Static
+from textual.widgets import Button, Footer, Header, Label, RichLog, Static
 
 from . import __version__, backend, regiondata, z50data
 
@@ -111,6 +111,7 @@ class UnlockTUI(App):
         self._status: dict = {}
 
     def compose(self) -> ComposeResult:
+        yield Header()
         yield Static("", id="status")
         with Horizontal(id="cols"):
             with Vertical(id="left"):
@@ -353,6 +354,7 @@ def _screenshot(path: str, state: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Nikon Z Language Unlock (TUI)")
+    ap.add_argument("--version", action="version", version=f"nzlang {__version__}")
     ap.add_argument("--demo", action="store_true", help="run with sample data, no camera")
     ap.add_argument("--state", default="unlocked",
                     choices=("locked", "staged", "unlocked", "asleep", "notfound"))

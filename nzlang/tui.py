@@ -40,8 +40,10 @@ _TAB_ORDER = ["tab-status", "tab-langs", "tab-details", "tab-help"]
 _BUTTON_TIPS = {
     "read": "Save the camera's current settings to backup.bin before you change anything.",
     "enable": "Preview the full menu - staged only, nothing is written until you Unlock.",
-    "commit": "Unlock: save the full language menu to the camera permanently (needs --allow-commit).",
-    "revert": "Lock: save the camera back to its region-only languages, permanently (needs --allow-commit).",
+    "commit": ("Unlock: save the full language menu to the camera permanently "
+               "(needs --allow-commit)."),
+    "revert": ("Lock: save the camera back to its region-only languages, permanently "
+               "(needs --allow-commit)."),
     "refresh": "Read the camera again.",
 }
 
@@ -154,10 +156,10 @@ class UnlockTUI(App):
     .panel { border: round #30363d; padding: 1 2; height: 1fr; background: #0d1117; }
     #analysis { width: 1fr; margin-right: 1; }
     #camera { width: 1fr; }
-    #actions { height: auto; padding: 1 1 0 1; }
+    #actions { height: auto; padding: 0 1 0 1; }
     #actions Button { margin: 0 1 0 0; }
     #logchk { margin: 1 0 0 1; height: auto; background: transparent; color: #9aa7b4; }
-    #log { height: 5; border: round #30363d; margin: 1 1 0 1; }
+    #log { height: 5; border: round #30363d; margin: 0 1 0 1; }
     #dialog { width: 62; height: auto; padding: 1 2; background: #161b22; border: round #bb8009; }
     #dialog-buttons { height: auto; align: right middle; padding-top: 1; }
     #dialog-buttons Button { margin: 0 0 0 2; }
@@ -287,7 +289,8 @@ class UnlockTUI(App):
             status.update("●  PREVIEW  -  all languages staged; press Unlock to keep")
         else:
             status.add_class("locked")
-            status.update("●  REGION-LOCKED  -  only your region's languages; press Preview, then Unlock")
+            status.update("●  REGION-LOCKED  -  only your region's languages; "
+                          "press Preview, then Unlock")
 
         lang_state = ("ok", "ON - all languages") if flag == 1 else (
             ("wait", "staged - not saved") if staged else ("no", "OFF - region set only"))
@@ -308,6 +311,18 @@ class UnlockTUI(App):
         else:
             region_txt = f"[b]{region}[/]" + (f"   {market}" if market else "")
 
+        # Languages line: the plain answer to "what can I pick in the menu?"
+        if staged:
+            lang_txt = "[#e3b341]All - preview, not saved yet[/]"
+        elif flag == 1:
+            lang_txt = "[#3fb950]All available (unlocked)[/]"
+        elif flag == 0:
+            names = regiondata.region_language_names(region) if region is not None else None
+            lang_txt = "[#f0b429]Locked to region[/]" + (
+                f"   {', '.join(names)}" if names else "")
+        else:
+            lang_txt = "[dim]not read[/]"
+
         bat = s.get("battery")
         if bat is None:
             bat_txt = "-"
@@ -321,6 +336,7 @@ class UnlockTUI(App):
             f"Model      [b]{s.get('model', '?')}[/]{gen_sfx}\n"
             f"Firmware   [b]{s.get('firmware', '?')}[/]\n"
             f"Region     {region_txt}\n"
+            f"Languages  {lang_txt}\n"
             f"Mode       {s.get('transport', '-')}\n"
             f"USB id     {s.get('usb') or '-'}\n"
             f"Battery    {bat_txt}")

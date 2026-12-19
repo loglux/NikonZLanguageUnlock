@@ -13,6 +13,8 @@ touched; only the one setting that reveals the full language menu.
 from __future__ import annotations
 
 import argparse
+import threading
+import time
 from pathlib import Path
 
 from textual import work
@@ -174,6 +176,10 @@ class UnlockTUI(App):
         self._logpath = logfile or "nzlang.log"
         self._status: dict = {}
         self._backend_name = "demo" if demo else ""
+        self._busy = 0            # reads/writes in flight; the watcher waits for 0
+        self._present: bool | None = None
+        self._gone_since: float | None = None
+        self._stop = threading.Event()
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -219,6 +225,55 @@ class UnlockTUI(App):
             mode = f"backend: {self._backend_name} · commits {commits}"
         self.log_line(f"[dim]{mode}[/]")
         self.action_refresh()
+        if not self._demo:
+            threading.Thread(target=self._watch, name="nzlang-watch", daemon=True).start()
+
+    def on_unmount(self) -> None:
+        self._stop.set()
+
+    # -- connection watcher ----------------------------------------------
+    def _watch(self) -> None:
+        """Every second, check whether a Nikon is still enumerated (no I/O to the
+        camera). On a change - cable pulled, camera switched off or on - log it and
+        re-read, so the screen never shows a camera that is gone."""
+        # 1 s: a Z50 drops off USB for only ~3 s when switched off or on.
+        while not self._stop.wait(1.0):
+            if self._busy:
+                continue
+            try:
+                present = backend.camera_present()
+            except Exception:  # noqa: BLE001 - never let the watcher die
+                continue
+            if self._stop.is_set():
+                return
+            self.call_from_thread(self._on_presence, present)
+
+    # A Z50 drops off USB for 3-8 s whenever it is switched on or off, then comes
+    # back. Only an absence longer than this means the cable is out.
+    _GONE_AFTER = 10.0
+
+    def _on_presence(self, present: bool) -> None:
+        if self._present is None or self._busy:
+            self._present = present
+            return
+        if present == self._present:
+            # Still gone: once past the grace period, say so plainly (once).
+            if (not present and self._gone_since is not None
+                    and time.monotonic() - self._gone_since > self._GONE_AFTER):
+                self._gone_since = None
+                self.log_line("[#ff6b6b]camera gone from USB[/] - check the cable")
+                self.render_status({"connected": False, "gone": True})
+            return
+        self._present = present
+        if present:
+            self._gone_since = None
+            self.log_line("camera changed state - reading ...")
+            self.render_status({"connected": False, "checking": True})
+            self._do_read(announce=True)
+        else:
+            self._gone_since = time.monotonic()
+            self.log_line("camera left USB - waiting a few seconds (switching on/off?) ...")
+            self.render_status({"connected": False, "checking": True})
 
     # -- helpers ---------------------------------------------------------
     def log_line(self, text: str) -> None:
@@ -257,19 +312,37 @@ class UnlockTUI(App):
             for wid in ("analysis", "camera", "config", "languages"):
                 self.query_one(f"#{wid}", Static).update("[dim]-[/]")
 
+        if s.get("checking"):
+            status.add_class("staged")
+            status.update("●  CHECKING  -  the camera changed state, reading it ...")
+            dim_all()
+            self.query_one("#analysis", Static).update(
+                "[#e3b341]~[/] [b]Reading the camera[/]  [dim]waiting for it to answer[/]\n\n"
+                "[dim]It was switched on or off, or plugged in. This takes a few seconds.[/]")
+            return
+
         if not s.get("connected"):
             status.add_class("off")
-            status.update("●  NO CAMERA  -  connect it over USB and switch it on")
+            if s.get("gone"):
+                status.update("●  NO CAMERA  -  gone from USB for over 10 s: check the cable")
+            else:
+                status.update("●  NO CAMERA  -  connect it over USB and switch it on")
             dim_all()
+            if s.get("gone"):
+                self.query_one("#analysis", Static).update(
+                    "[#ff7b72]✗[/] [b]Camera not on USB[/]\n\n"
+                    "[dim]Check that the cable is plugged in at both ends. "
+                    "When the camera comes back, the screen updates by itself.[/]")
             return
 
         if s.get("asleep"):
             status.add_class("off")
-            status.update("●  CAMERA ASLEEP  -  switch it on, then press F5")
+            status.update("●  CAMERA OFF  -  on the cable but switched off; switch it on")
             self.query_one("#analysis", Static).update(
-                f"[#3fb950]✓[/] [b]Camera detected[/]  [dim]{s.get('model', '?')} on USB[/]\n\n"
-                "[#e3b341]It is off or asleep, so its settings can't be read.[/]\n"
-                "Switch the camera on, then press [b]F5[/] to refresh.")
+                f"[#e3b341]~[/] [b]Camera on USB, switched off[/]  "
+                f"[dim]{s.get('model', '?')}[/]\n\n"
+                "[#e3b341]While it is off or asleep, its settings can't be read.[/]\n\n"
+                "Switch the camera on - the screen updates by itself.")
             gen = regiondata.expeed_generation(s.get("model"))
             gen_sfx = f"  [dim]({gen})[/]" if gen else ""
             self.query_one("#camera", Static).update(
@@ -395,11 +468,40 @@ class UnlockTUI(App):
         self._do_read()
 
     @work(thread=True)
-    def _do_read(self) -> None:
-        s = backend.read_status()
+    def _do_read(self, announce: bool = False) -> None:
+        self._busy += 1
+        s: dict = {"connected": False}
+        try:
+            if announce:
+                # The camera has only just reappeared on USB and is not ready yet
+                # (WPD answers 0x8007001F "device not functioning" for a moment).
+                # Give it time, and retry before reporting an error.
+                for _ in range(5):
+                    time.sleep(1.5)
+                    s = backend.read_status()
+                    if s.get("connected") and not s.get("error"):
+                        break
+            else:
+                s = backend.read_status()
+        finally:
+            self._busy -= 1
         self.call_from_thread(self.render_status, s)
+        if announce and s.get("connected"):
+            self.call_from_thread(
+                self.log_line,
+                "[#e3b341]camera is switched off[/] (still on the cable)" if s.get("asleep")
+                else "[#3fb950]camera is on[/] - status updated")
         if s.get("error"):
             self.call_from_thread(self.log_line, f"[#ff6b6b]{s['error']}[/]")
+        elif not s.get("connected"):
+            self.call_from_thread(
+                self.log_line,
+                "[#f0b429]no camera found on USB[/] - check the cable and that it is plugged in")
+        elif not announce:
+            self.call_from_thread(
+                self.log_line,
+                "camera is switched off (still on the cable)" if s.get("asleep")
+                else "[#3fb950]camera read[/] - status updated")
 
     def action_read(self) -> None:
         if self._demo:
@@ -457,15 +559,19 @@ class UnlockTUI(App):
 
     @work(thread=True)
     def _run_write(self, fn, refresh: bool = False) -> None:
+        self._busy += 1
         try:
-            msg = fn()
-        except Exception as exc:  # noqa: BLE001 - surface any device error as a toast
-            msg = f"error: {exc}"
-        shown = f"[#ff6b6b]{msg}[/]" if msg.lower().startswith("error") else msg
-        self.call_from_thread(self.log_line, shown)
-        if refresh:
-            s = backend.read_status()
-            self.call_from_thread(self.render_status, s)
+            try:
+                msg = fn()
+            except Exception as exc:  # noqa: BLE001 - surface any device error in the log
+                msg = f"error: {exc}"
+            shown = f"[#ff6b6b]{msg}[/]" if msg.lower().startswith("error") else msg
+            self.call_from_thread(self.log_line, shown)
+            if refresh:
+                s = backend.read_status()
+                self.call_from_thread(self.render_status, s)
+        finally:
+            self._busy -= 1
 
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
         if event.checkbox.id == "logchk":

@@ -123,6 +123,25 @@ def _usb_backup(path: str) -> str:
         cam.close_session()
 
 
+def camera_present() -> bool:
+    """Cheap presence check: is a Nikon enumerated right now? Sends nothing to
+    the camera (does not wake it or claim it), so it is safe to poll."""
+    try:
+        from . import wpd
+        if wpd.nikon_present():
+            return True
+    except Exception:  # noqa: BLE001 - WPD unusable here; try USB
+        pass
+    if _usb is not None:
+        try:
+            devs = _usb.usb.core.find(find_all=True, idVendor=_usb.NIKON_VID,
+                                      backend=_usb.backend())
+            return any(True for _ in (devs or ()))
+        except Exception:  # noqa: BLE001 - no libusb backend etc.
+            return False
+    return False
+
+
 # ---- Uniform API: prefer WPD, fall back to USB ------------------------------
 def read_status() -> dict:
     w = _wpd_module()

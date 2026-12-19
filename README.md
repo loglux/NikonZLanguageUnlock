@@ -5,8 +5,8 @@ region-locked Nikon Z bodies over USB. It is made for EXPEED 6 bodies such as th
 also confirmed on the EXPEED 7 Nikon ZR. A China-market Z 50, for example, offers only
 English and Chinese; after the unlock it offers all 31 languages the firmware carries. It reads the
 camera live, shows its region and which languages that region allows, lets you preview the change,
-and only then writes it. **The firmware is never touched.** Only one byte in the settings block
-changes.
+and only then writes it. **The firmware is never touched, and the camera's region stays as it
+is:** only one byte in the settings block changes ([how it works](#how-it-works)).
 
 Pure Python, runs in a terminal on Linux, macOS and Windows.
 
@@ -51,11 +51,50 @@ The whole flow, from the app's `--demo` mode.
 - **Other EXPEED 7 bodies** (Z 8, Z 9, Z f, Z 6III, Z 50II, Z 5II) use a newer firmware format whose
   region tables have not been examined; the unlock itself has not been tested on them.
 
-## Regions and their languages
+## How it works
 
-While the camera is locked, its region code decides which menu languages it offers. These are the
-11 tables in the firmware. English is in every region. Market names are worked out from each
-language set.
+### Two settings decide the menu languages
+
+All 31 languages are built into the firmware; which of them the menu shows depends on two separate
+settings:
+
+- the **region code** (setting `0x36`), set for the market the camera was sold in;
+- the **language byte** at offset 16 of the settings block: `0` means "the region's languages only",
+  `1` means "every language".
+
+On a region-locked camera the byte is `0`, so the region decides.
+
+### The check in the firmware
+
+Each menu language goes through one check in the firmware. Simplified from the disassembly of the
+Z 50 firmware 2.60:
+
+```
+is_language_allowed(language):
+    if language_byte == 1:                 # the byte nzlang changes
+        return ALLOWED                     # every language; the region is not looked at
+    region = region_code                   # setting 0x36
+    if region > 10:
+        return NOT_ALLOWED
+    return language in region_table[region]    # the table below
+```
+
+### What nzlang changes, and what it does not
+
+nzlang sets the language byte to `1`. The check then allows every language before it looks at the
+region, so the menu offers all 31. **The region code is not changed**: nzlang only reads it, to show
+it. Nothing else about the camera changes. A dump of the settings block before and after the unlock
+differs in exactly two bytes: the language byte (`00` → `01`) and the camera's own write counter at
+`0x1FFF8`, which goes up by one on every write.
+
+**Preview** stages the byte without saving, so you can check the camera menu; **Unlock** saves it;
+**Lock** puts `0` back, and the region's languages return. `Unlock`/`Lock` ask for confirmation and
+need `--allow-commit`.
+
+### Regions and their languages
+
+While the byte is `0`, the region code picks one of these 11 tables. English is in every region.
+Market names are worked out from each language set.
 
 | Code | Market | Languages while locked |
 |---|---|---|
@@ -71,20 +110,12 @@ language set.
 For codes 8 and 9 it is not yet known which of those four Asian languages they hold; a camera from
 such a region would settle it. After the unlock, every region gets all 31 languages.
 
-## How it works
+### Talking to the camera
 
-- Talks to the camera over **PTP**. On **Windows** it uses the camera's **native driver (WPD)** —
-  just plug in, no Zadig; on **Linux/macOS** it uses **libusb** (pyusb). The right transport is
-  picked automatically. Nothing about the camera is hardcoded; model, firmware, region and flag are
-  read every refresh.
-- The camera's **region** decides which languages its menu offers. The region is read live (setting
-  `0x36`); the table of languages per region comes from the firmware.
-- One byte in the settings block, at offset 16, switches that off: `0x00` keeps the region's
-  languages only, `0x01` exposes the full set of 31 the firmware carries (European, Cyrillic, Greek,
-  Turkish, Arabic, Farsi, Hindi, Thai, Indonesian, Japanese, Korean, Chinese).
-- **Preview** stages the byte without saving, so you can check the camera menu; **Unlock** saves it;
-  **Lock** puts the region-only setting back. `Unlock`/`Lock` ask for confirmation and need
-  `--allow-commit`.
+nzlang talks to the camera over **PTP**. On **Windows** it uses the camera's **native driver
+(WPD)** — just plug in, no Zadig; on **Linux/macOS** it uses **libusb** (pyusb). The right transport
+is picked automatically. Nothing about the camera is hardcoded: model, firmware, region and the
+language byte are read on every refresh.
 
 ## Install & run
 

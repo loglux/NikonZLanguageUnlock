@@ -38,9 +38,9 @@ _TAB_ORDER = ["tab-status", "tab-langs", "tab-details", "tab-help"]
 
 _BUTTON_TIPS = {
     "read": "Save the camera's current settings to backup.bin before you change anything.",
-    "enable": "Preview the full language menu (staged only - nothing is written until Commit).",
-    "commit": "Write the change permanently to the camera (needs --allow-commit).",
-    "revert": "Write the camera back to its region-only languages - permanent, needs --allow-commit.",
+    "enable": "Preview the full menu - staged only, nothing is written until you Unlock.",
+    "commit": "Unlock: save the full language menu to the camera permanently (needs --allow-commit).",
+    "revert": "Lock: save the camera back to its region-only languages, permanently (needs --allow-commit).",
     "refresh": "Read the camera again.",
 }
 
@@ -51,13 +51,17 @@ _HELP = """\
 
 [b]Turn all languages on - 3 steps[/]
   1.  [b]Read backup[/]  (F2)    Saves backup.bin. Do this first.
-  2.  [b]Enable[/]       (F3)    Shows the full menu as a preview (not saved yet).
-  3.  [b]Commit[/]       (F4)    Saves it for good.
-      Commit only works if you start the app with  --allow-commit .
+  2.  [b]Preview[/]      (F3)    Stages the full menu so you can check it - not saved yet.
+  3.  [b]Unlock[/]       (F4)    Saves it to the camera for good.
+      Unlock only works if you start the app with  --allow-commit .
 
-[b]Undo (re-lock)[/]
-  [b]Re-lock[/]  (F6)   Write the camera back to its region-only languages
-                  (permanent). Or restore the backup.bin you saved.
+[b]Undo[/]
+  [b]Lock[/]  (F6)   Writes the camera back to its region-only languages (permanent).
+             Or restore the backup.bin you saved.
+
+[b]A note on writes[/]
+  Unlock and Lock both write to the camera, and its write counter rises by
+  one each time and never resets - so don't toggle them for fun.
 
 [b]Other keys[/]
   [b]Refresh[/] (F5) reads the camera again  ·  [b]F1[/] switches tabs  ·  [b]F10[/] quits.
@@ -120,9 +124,9 @@ class UnlockTUI(App):
     BINDINGS = [
         Binding("f1", "cycle_tab", "Switch tab"),
         Binding("f2", "read", "Read backup"),
-        Binding("f3", "enable", "Enable"),
-        Binding("f4", "commit", "Commit"),
-        Binding("f6", "revert", "Re-lock"),
+        Binding("f3", "enable", "Preview"),
+        Binding("f4", "commit", "Unlock"),
+        Binding("f6", "revert", "Lock"),
         Binding("f5", "refresh", "Refresh"),
         Binding("f10", "quit", "Quit"),
     ]
@@ -183,9 +187,9 @@ class UnlockTUI(App):
                 yield Static(_HELP, id="help", classes="panel")
         with Horizontal(id="actions"):
             yield Button("Read backup", id="read")
-            yield Button("Enable (preview)", variant="success", id="enable")
-            yield Button("Commit", variant="error", id="commit")
-            yield Button("Re-lock", variant="warning", id="revert")
+            yield Button("Preview", variant="success", id="enable")
+            yield Button("Unlock", variant="error", id="commit")
+            yield Button("Lock", variant="warning", id="revert")
             yield Button("Refresh", variant="primary", id="refresh")
         yield RichLog(id="log", markup=True)
         yield Footer()
@@ -245,10 +249,11 @@ class UnlockTUI(App):
                 f"[#3fb950]✓[/] [b]Camera detected[/]  [dim]{s.get('model', '?')} on USB[/]\n\n"
                 "[#e3b341]It is off or asleep, so its settings can't be read.[/]\n"
                 "Switch the camera on, then press [b]F5[/] to refresh.")
+            gen = regiondata.expeed_generation(s.get("model"))
+            gen_sfx = f"  [dim]({gen})[/]" if gen else ""
             self.query_one("#camera", Static).update(
-                f"Model      [b]{s.get('model', '?')}[/]\n"
+                f"Model      [b]{s.get('model', '?')}[/]{gen_sfx}\n"
                 f"Firmware   [b]{s.get('firmware', '?')}[/]\n"
-                f"Processor  [b]{regiondata.expeed_generation(s.get('model')) or 'unknown'}[/]\n"
                 f"Mode       {s.get('transport', '-')}")
             self.query_one("#config", Static).update("[dim]-[/]")
             self.query_one("#languages", Static).update("[dim]-[/]")
@@ -260,10 +265,10 @@ class UnlockTUI(App):
             status.update("●  ALL LANGUAGES  -  every menu language is available")
         elif staged:
             status.add_class("staged")
-            status.update("●  PREVIEW  -  all languages staged; press Commit to keep")
+            status.update("●  PREVIEW  -  all languages staged; press Unlock to keep")
         else:
             status.add_class("locked")
-            status.update("●  REGION-LOCKED  -  only your region's languages; press Enable")
+            status.update("●  REGION-LOCKED  -  only your region's languages; press Preview, then Unlock")
 
         lang_state = ("ok", "ON - all languages") if flag == 1 else (
             ("wait", "staged - not saved") if staged else ("no", "OFF - region set only"))
@@ -291,10 +296,11 @@ class UnlockTUI(App):
             bat_txt = f"[#e3b341]{bat}%  (low)[/]"   # camera runs on USB power while connected
         else:
             bat_txt = f"{bat}%"
+        gen = regiondata.expeed_generation(s.get("model"))
+        gen_sfx = f"  [dim]({gen})[/]" if gen else ""
         self.query_one("#camera", Static).update(
-            f"Model      [b]{s.get('model', '?')}[/]\n"
+            f"Model      [b]{s.get('model', '?')}[/]{gen_sfx}\n"
             f"Firmware   [b]{s.get('firmware', '?')}[/]\n"
-            f"Processor  [b]{regiondata.expeed_generation(s.get('model')) or 'unknown'}[/]\n"
             f"Region     {region_txt}\n"
             f"Mode       {s.get('transport', '-')}\n"
             f"USB id     {s.get('usb') or '-'}\n"
@@ -370,23 +376,25 @@ class UnlockTUI(App):
         if self._demo:
             self._demo = "staged"
             self.render_status(demo_status(self._demo))
-            self.log_line("demo: all languages staged (NOT committed)")
+            self.log_line("demo: previewing all languages (not saved yet)")
             return
         self._run_write(lambda: backend.apply_flag(1, commit=False), refresh=True)
 
     def action_commit(self) -> None:
         self._guarded_write(
-            "Turn the full language menu ON permanently?\n"
-            "This writes to the camera and increments the write counter.",
+            "Unlock all menu languages on the camera, permanently?\n"
+            "This writes to the camera: the write counter rises by one and never "
+            "resets, so avoid toggling needlessly.",
             lambda: backend.apply_flag(1, commit=True),
-            demo_state="unlocked", demo_msg="demo: committed - all languages ON")
+            demo_state="unlocked", demo_msg="demo: unlocked - all languages ON")
 
     def action_revert(self) -> None:
         self._guarded_write(
-            "Go back to the region-locked language set?\n"
-            "This writes to the camera and increments the write counter.",
+            "Lock the camera back to its region-only languages, permanently?\n"
+            "This writes to the camera: the write counter rises by one and never "
+            "resets, so avoid toggling needlessly.",
             lambda: backend.apply_flag(0, commit=True),
-            demo_state="locked", demo_msg="demo: reverted to region-locked")
+            demo_state="locked", demo_msg="demo: locked back to region")
 
     def _guarded_write(self, message, fn, demo_state, demo_msg) -> None:
         if self._demo:

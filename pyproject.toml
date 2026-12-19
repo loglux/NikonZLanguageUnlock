@@ -5,13 +5,13 @@ build-backend = "hatchling.build"
 [project]
 name = "nzlang"
 version = "1.1.0"
-description = "Unlock the full menu-language list on region-locked Nikon Z cameras (EXPEED 6) over USB."
+description = "Unlock the full menu-language list on region-locked Nikon Z cameras over USB."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Vladislav Sorokin" }]
 keywords = [
-    "nikon", "nikon z", "z50", "z5", "zfc", "z30",
+    "nikon", "nikon z", "z50", "z5", "zfc", "z30", "zr",
     "language", "menu language", "unlock", "china region", "ptp", "tui",
 ]
 classifiers = [

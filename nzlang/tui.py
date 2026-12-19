@@ -22,6 +22,7 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import (
     Button,
+    Checkbox,
     Footer,
     Header,
     Label,
@@ -154,6 +155,7 @@ class UnlockTUI(App):
     #camera { width: 1fr; }
     #actions { height: auto; padding: 1 1 0 1; }
     #actions Button { margin: 0 1 0 0; }
+    #logchk { margin: 0 1 0 2; border: none; background: transparent; color: #7d8590; }
     #dialog { width: 62; height: auto; padding: 1 2; background: #161b22; border: round #bb8009; }
     #dialog-buttons { height: auto; align: right middle; padding-top: 1; }
     #dialog-buttons Button { margin: 0 0 0 2; }
@@ -165,6 +167,7 @@ class UnlockTUI(App):
         self._demo = demo
         self._allow = allow_commit
         self._logfile = logfile
+        self._logpath = logfile or "nzlang.log"
         self._status: dict = {}
         self._backend_name = "demo" if demo else ""
 
@@ -191,6 +194,7 @@ class UnlockTUI(App):
             yield Button("Unlock", variant="error", id="commit")
             yield Button("Lock", variant="warning", id="revert")
             yield Button("Refresh", variant="primary", id="refresh")
+        yield Checkbox("Save a log file (nzlang.log)", value=bool(self._logfile), id="logchk")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -434,6 +438,11 @@ class UnlockTUI(App):
         if refresh:
             s = backend.read_status()
             self.call_from_thread(self.render_status, s)
+
+    def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
+        if event.checkbox.id == "logchk":
+            self._logfile = self._logpath if event.value else None
+            self.toast(f"Saving a log to {self._logpath}" if event.value else "Log file off.")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         action = {"read": self.action_read, "enable": self.action_enable,

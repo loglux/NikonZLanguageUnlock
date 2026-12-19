@@ -26,6 +26,7 @@ from textual.widgets import (
     Footer,
     Header,
     Label,
+    RichLog,
     Static,
     TabbedContent,
     TabPane,
@@ -155,7 +156,8 @@ class UnlockTUI(App):
     #camera { width: 1fr; }
     #actions { height: auto; padding: 1 1 0 1; }
     #actions Button { margin: 0 1 0 0; }
-    #logchk { margin: 0 1 0 2; border: none; background: transparent; color: #7d8590; }
+    #logchk { margin: 1 0 0 1; height: auto; background: transparent; color: #9aa7b4; }
+    #log { height: 5; border: round #30363d; margin: 1 1 0 1; }
     #dialog { width: 62; height: auto; padding: 1 2; background: #161b22; border: round #bb8009; }
     #dialog-buttons { height: auto; align: right middle; padding-top: 1; }
     #dialog-buttons Button { margin: 0 0 0 2; }
@@ -186,6 +188,8 @@ class UnlockTUI(App):
                 yield Static(id="languages", classes="panel")
             with TabPane("Details", id="tab-details"):
                 yield Static(id="config", classes="panel")
+                yield Checkbox("Save a log file (nzlang.log)",
+                               value=bool(self._logfile), id="logchk")
             with TabPane("Help", id="tab-help"):
                 yield Static(_HELP, id="help", classes="panel")
         with Horizontal(id="actions"):
@@ -194,7 +198,7 @@ class UnlockTUI(App):
             yield Button("Unlock", variant="error", id="commit")
             yield Button("Lock", variant="warning", id="revert")
             yield Button("Refresh", variant="primary", id="refresh")
-        yield Checkbox("Save a log file (nzlang.log)", value=bool(self._logfile), id="logchk")
+        yield RichLog(id="log", markup=True)
         yield Footer()
 
     def on_mount(self) -> None:
@@ -205,21 +209,28 @@ class UnlockTUI(App):
         self.query_one("#help", Static).border_title = "Help"
         for btn_id, tip in _BUTTON_TIPS.items():
             self.query_one(f"#{btn_id}", Button).tooltip = tip
-        if not self._demo:
+        if self._demo:
+            mode = f"demo ({self._demo})"
+        else:
             self._backend_name = backend.backend_name()
+            commits = "allowed" if self._allow else "off (pass --allow-commit)"
+            mode = f"backend: {self._backend_name} · commits {commits}"
+        self.log_line(f"[dim]{mode}[/]")
         self.action_refresh()
 
     # -- helpers ---------------------------------------------------------
-    def toast(self, text: str, severity: str = "information") -> None:
-        """Action feedback and errors pop up briefly; errors linger longer. With
-        --log, the same lines are also appended to a file."""
-        self.notify(text, severity=severity, timeout=12 if severity == "error" else 6)
+    def log_line(self, text: str) -> None:
+        """Write one feedback line to the bottom log pane, and - when the Details
+        'Save a log file' box is ticked - append it (without markup) to the file."""
+        self.query_one("#log", RichLog).write(text)
         if self._logfile:
             try:
                 import datetime
+                import re
+                plain = re.sub(r"\[/?[^\]]*\]", "", text)
                 stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 with open(self._logfile, "a", encoding="utf-8") as fh:
-                    fh.write(f"{stamp} [{severity}] {text}\n")
+                    fh.write(f"{stamp}  {plain}\n")
             except OSError:
                 pass
 
@@ -364,6 +375,7 @@ class UnlockTUI(App):
         if self._demo:
             self.render_status(demo_status(self._demo))
             return
+        self.log_line("reading camera ...")
         self._do_read()
 
     @work(thread=True)
@@ -371,11 +383,11 @@ class UnlockTUI(App):
         s = backend.read_status()
         self.call_from_thread(self.render_status, s)
         if s.get("error"):
-            self.call_from_thread(self.toast, s["error"], "error")
+            self.call_from_thread(self.log_line, f"[#ff6b6b]{s['error']}[/]")
 
     def action_read(self) -> None:
         if self._demo:
-            self.toast(f"Backup would be saved to {Path('backup.bin').resolve()}")
+            self.log_line(f"demo: backup would be saved to {Path('backup.bin').resolve()}")
             return
         self._run_write(backend.save_backup, refresh=True)
 
@@ -383,7 +395,7 @@ class UnlockTUI(App):
         if self._demo:
             self._demo = "staged"
             self.render_status(demo_status(self._demo))
-            self.toast("Previewing all languages (not saved yet).")
+            self.log_line("demo: previewing all languages (not saved yet)")
             return
         self._run_write(lambda: backend.apply_flag(1, commit=False), refresh=True)
 
@@ -412,7 +424,7 @@ class UnlockTUI(App):
             if not ok:
                 return
             if not self._allow:
-                self.toast("Writing is off - start the app with --allow-commit.", "warning")
+                self.log_line("[#f0b429]Writing is off - start the app with --allow-commit.[/]")
                 return
             self._run_write(fn, refresh=True)
 
@@ -423,7 +435,7 @@ class UnlockTUI(App):
             if ok:
                 self._demo = demo_state
                 self.render_status(demo_status(self._demo))
-                self.toast(demo_msg)
+                self.log_line(demo_msg)
 
         self.push_screen(Confirm(message), after)
 
@@ -433,8 +445,8 @@ class UnlockTUI(App):
             msg = fn()
         except Exception as exc:  # noqa: BLE001 - surface any device error as a toast
             msg = f"error: {exc}"
-        sev = "error" if msg.lower().startswith("error") else "information"
-        self.call_from_thread(self.toast, msg, sev)
+        shown = f"[#ff6b6b]{msg}[/]" if msg.lower().startswith("error") else msg
+        self.call_from_thread(self.log_line, shown)
         if refresh:
             s = backend.read_status()
             self.call_from_thread(self.render_status, s)
@@ -442,7 +454,8 @@ class UnlockTUI(App):
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
         if event.checkbox.id == "logchk":
             self._logfile = self._logpath if event.value else None
-            self.toast(f"Saving a log to {self._logpath}" if event.value else "Log file off.")
+            self.log_line(f"[dim]saving a log to {self._logpath}[/]" if event.value
+                          else "[dim]log file off[/]")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         action = {"read": self.action_read, "enable": self.action_enable,

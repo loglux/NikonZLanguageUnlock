@@ -391,8 +391,9 @@ class UnlockTUI(App):
             lang_txt = "[#3fb950]All available (unlocked)[/]"
         elif flag == 0:
             names = regiondata.region_language_names(region) if region is not None else None
+            # Names on their own line, under the value column, so they wrap cleanly.
             lang_txt = "[#f0b429]Locked to region[/]" + (
-                f"   {', '.join(names)}" if names else "")
+                f"\n           [b]{', '.join(names)}[/]" if names else "")
         else:
             lang_txt = "[dim]not read[/]"
 

@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nzlang"
-version = "1.0.3"
-description = "Unlock the full menu-language list on China-region Nikon Z cameras (EXPEED 6) over USB."
+version = "1.1.0"
+description = "Unlock the full menu-language list on region-locked Nikon Z cameras (EXPEED 6) over USB."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

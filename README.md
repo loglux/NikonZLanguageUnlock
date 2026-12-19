@@ -1,48 +1,67 @@
 # Nikon Z Language Unlock
 
 A small **cross-platform terminal app** (Textual) that unlocks the full menu-language list on
-China-region Nikon Z bodies (EXPEED 6: Z 5, Z fc, Z 50, Z 30 …) over USB. It reads the camera live,
-shows the config block and the language flag at offset 16, lists the languages that flag exposes, and
-lets you stage, commit or revert the change. **The firmware is never touched** — only one byte in the
-settings block.
+region-locked Nikon Z bodies (EXPEED 6) over USB. A China-market Z 50, for example, offers only
+English and Chinese; after the unlock it offers all 31 languages the firmware carries. It reads the
+camera live, shows its region and which languages that region allows, lets you preview the change,
+and only then writes it. **The firmware is never touched.** Only one byte in the settings block
+changes.
 
 Pure Python, runs in a terminal on Linux, macOS and Windows.
 
 ## Highlights
 
 - **No Zadig — we fixed that.** The original scripts made Windows users swap in a WinUSB driver with Zadig just to reach the camera — a clumsy, error-prone step. nzlang talks to the camera through Windows' own WPD/MTP driver instead: just plug in, no Zadig, no WinUSB, no admin rights.
+- **Shows the region.** The camera's region code is read live (for example `1 · China (mainland)`), with the languages that region allows while the camera is locked.
+- **Safe by design** — preview the change before anything is written; `Unlock`/`Lock` are guarded by a confirm dialog *and* `--allow-commit`; read a backup first; the app detects a camera that is switched off and flags a low battery.
+- **Follows the cable.** Switch the camera off or on, or pull the cable, and the screen updates by itself.
 - **One cross-platform tool** — Windows uses the camera's native driver, Linux/macOS use libusb; the transport is auto-selected.
-- **Safe by design** — preview the change before anything is written; `Commit`/`Revert` are guarded by a confirm dialog *and* `--allow-commit`; read a backup first; the app detects a camera that is off/asleep and flags a low battery.
 - **Firmware untouched** — only one byte in the settings block changes. No flashing, no signature bypass.
 - **Installable** — `pip install nzlang`, then run `nzlang`.
 
 ## Preview
 
-The whole flow, from the TUI's `--demo` mode.
+The whole flow, from the app's `--demo` mode.
 
-**1 · Locked (before)** — only Chinese + English:
+**1 · Region-locked (before)** — a China-region Z 50: English and Chinese only:
 
-![locked](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.0.3/docs/preview/shot-locked.png)
+![locked](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.1.0/docs/preview/shot-locked.png)
 
-**2 · Staged (preview)** — flag staged, full list shown, nothing written yet:
+**2 · Preview** — all languages staged, nothing written yet:
 
-![staged](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.0.3/docs/preview/shot-staged.png)
+![staged](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.1.0/docs/preview/shot-staged.png)
 
-**3 · Unlocked (after)** — committed; the full language set is active:
+**3 · Unlocked (after)** — saved; every menu language is available:
 
-![unlocked](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.0.3/docs/preview/shot-unlocked.png)
+![unlocked](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.1.0/docs/preview/shot-unlocked.png)
+
+**The Languages tab** — the 31 menu languages, each in its own script:
+
+![languages](https://raw.githubusercontent.com/loglux/NikonZLanguageUnlock/v1.1.0/docs/preview/shot-languages.png)
+
+## Which cameras
+
+- **Tested** on a Z 50 (China region, firmware 2.60): reading, preview, unlock and lock.
+- **Same tables:** the region and language tables are byte-identical in the Z 50, Z 5, Z 6 and Z 7 II
+  firmware images, so the region and language display applies to those EXPEED 6 bodies. The app
+  shows the processor next to the model, for example `Z 50 (EXPEED 6)`.
+- **Newer bodies** (EXPEED 7: Z 8, Z 9, Z f, Z 6III, Z 50II, Z 5II, ZR) use a different firmware
+  format that has not been examined.
 
 ## How it works
 
 - Talks to the camera over **PTP**. On **Windows** it uses the camera's **native driver (WPD)** —
   just plug in, no Zadig; on **Linux/macOS** it uses **libusb** (pyusb). The right transport is
-  picked automatically. Nothing about the camera is hardcoded; model, firmware and flag are read
-  every refresh, and the tool tells you if the camera is simply off/asleep.
-- The flag at config-block offset 16 is the switch: `0x00` exposes only Chinese + English, `0x01`
-  exposes the full set the firmware actually carries — about 26 languages (European,
-  Cyrillic, Japanese/Chinese/Thai, Arabic; not Korean or Hebrew), as decoded from the Z 50 image.
-- `Enable` stages the flag without saving (preview in the menu); `Commit` writes it permanently;
-  `Revert` restores the locked set. `Commit`/`Revert` ask for confirmation and need `--allow-commit`.
+  picked automatically. Nothing about the camera is hardcoded; model, firmware, region and flag are
+  read every refresh.
+- The camera's **region** decides which languages its menu offers. The region is read live (setting
+  `0x36`); the table of languages per region comes from the firmware.
+- One byte in the settings block, at offset 16, switches that off: `0x00` keeps the region's
+  languages only, `0x01` exposes the full set of 31 the firmware carries (European, Cyrillic, Greek,
+  Turkish, Arabic, Farsi, Hindi, Thai, Indonesian, Japanese, Korean, Chinese).
+- **Preview** stages the byte without saving, so you can check the camera menu; **Unlock** saves it;
+  **Lock** puts the region-only setting back. `Unlock`/`Lock` ask for confirmation and need
+  `--allow-commit`.
 
 ## Install & run
 
@@ -55,7 +74,8 @@ then:
 
 ```sh
 nzlang                 # read the camera
-nzlang --allow-commit  # also permit Commit / Revert writes
+nzlang --allow-commit  # also permit Unlock / Lock writes
+nzlang --log           # also keep a log file (nzlang.log); the Details tab has the same switch
 ```
 
 **From a clone, one command** (first run makes a venv, installs the package, and launches):
@@ -69,8 +89,9 @@ on, no Zadig. Linux/macOS use libusb.
 
 ## Controls
 
-Function keys (work on any keyboard layout): **F1** Info · **F2** Read backup · **F3** Enable ·
-**F4** Commit · **F6** Revert · **F5** Refresh · **F10** Quit — or click the on-screen buttons.
+Four tabs: **Status**, **Languages**, **Details**, **Help**. Function keys (work on any keyboard
+layout): **F1** Switch tab · **F2** Read backup · **F3** Preview · **F4** Unlock · **F6** Lock ·
+**F5** Refresh · **F10** Quit — or click the on-screen buttons.
 
 ## Quality
 
@@ -78,8 +99,8 @@ Function keys (work on any keyboard layout): **F1** Info · **F2** Read backup �
 python check.py        # ruff + pytest
 ```
 
-Install the dev tools with `pip install -e .[dev]`. Tests cover the pure data logic in
-`nzlang/z50data.py`.
+Install the dev tools with `pip install -e .[dev]`. Tests cover the data logic, the region tables
+and the connection watcher.
 
 ## Layout
 
@@ -89,8 +110,9 @@ nzlang/backend.py      picks the transport (WPD on Windows, USB elsewhere)
 nzlang/wpd.py          Windows native-driver (WPD/MTP) transport (MIT; see THIRD_PARTY_NOTICES.md)
 nzlang/unlock.py       USB (libusb) PTP backend (MIT; see THIRD_PARTY_NOTICES.md)
 nzlang/z50data.py      shared data: flag -> language set (reads languages.json)
+nzlang/regiondata.py   region codes, languages per region, processor per model
 nzlang/languages.json  the one language list, shared by everything
-tests/                 pytest for z50data
+tests/                 pytest
 pyproject.toml         package metadata, dependencies, the `nzlang` command
 run.bat / run.sh       make a venv, install the package, and launch
 check.py               ruff + pytest
@@ -107,9 +129,10 @@ are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 ## Safety
 
 - The firmware is never flashed; only the one byte at offset 16 changes.
-- Read a backup before committing. The read is masked, so `backup.bin` is for comparison, not a full
+- Read a backup before unlocking. The read is masked, so `backup.bin` is for comparison, not a full
   restore image.
-- Commit / Revert increment the camera's write counter at `0x1FFF8`.
+- Every Unlock or Lock adds one to the camera's write counter at `0x1FFF8`; it never resets, so
+  don't toggle for fun.
 - While connected in MTP mode the operating system keeps the camera awake, so it does not time out
   during the procedure; the tool still detects and reports a camera that is switched off.
 - The camera is powered over USB while connected, so the battery is rarely a concern during the

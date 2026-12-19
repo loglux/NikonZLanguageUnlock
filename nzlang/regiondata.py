@@ -10,32 +10,34 @@ These tables were reverse-engineered from the Nikon Z 50 (C 2.60) firmware:
   * LANG_NAMES    — language ID -> (display name, confirmed?)
   * REGION_NAMES  — region code -> (market name, confirmed?)
 
-The language-ID numbering is Nikon's global alphabetical order (shared across
-models). IDs 0-23 are confirmed against the real Z 50 menu order (31 languages,
-read off the camera) plus region semantics; 30/29 by region 1/0 (a real mainland
-camera reports region 1 = {English, 简体}, so 30 = 简体 and 29 = 繁體).
-The remaining Asian IDs are not yet pinned and fall through to "langID N". Pure
-data + helpers, no I/O.
+The language-ID numbering is Nikon's global canonical key (the value stored on the
+camera and matched in is_language_allowed), not the menu order. It was recovered
+from the firmware's per-region allow-tables plus the on-camera anchor (region 1 =
+mainland China = {English, 简体} => 30 = 简体). 27 of the 31 IDs are named; only the
+four Asian IDs 24/26/27/28 = {हिन्दी, 日本語, 한글, ภาษาไทย} are left unordered (fall
+through to "langID N") pending the menu list-builder. Pure data + helpers, no I/O.
 """
 from __future__ import annotations
 
-# language ID -> (name, confirmed). langID = 0-based position in Nikon's global
-# alphabetical language list. IDs 0-23 confirmed against the real Z 50 menu order
-# (Български is first, which is why English lands on 4) plus region semantics;
-# 30/29 confirmed by region 1/0 (mainland China / Taiwan-HK). The Asian IDs 24,26,27,28,32,35
-# (Hindi / 日本語 / 한글 / فارسی / ภาษาไทย + a global-only entry) are not yet pinned —
-# the global list inserts ~5 non-Z50 languages between Arabic and Chinese — so they
-# fall through to "langID N" and read as tentative.
+# language ID -> (name, confirmed). This is the *canonical* language key stored on
+# the camera and compared in is_language_allowed (FUN_000b042c) against the per-region
+# allow-tables — NOT the menu display order. It is Nikon's global alphabetical order:
+# IDs 0-20 coincide with the Z 50 menu (Български..Svenska), then the global list
+# inserts non-Z50 languages (IDs 21, 25, 31, 33, 34 — never seen in the region tables),
+# which shifts the rest: 22=Türkçe, 23=Українська, 32=عربي, 35=فارسی, 29=繁體, 30=简体.
+# Derived from the firmware region tables (region 4 = the 22 European langs, in order)
+# + the on-camera anchor (region 1 = mainland China = {4, 30} => 30 = 简体).
+# Still open: IDs 24/26/27/28 are the four Asian langs {हिन्दी, 日本語, 한글, ภาษาไทย},
+# but their order among those IDs needs the menu list-builder; left tentative for now.
 LANG_NAMES: dict[int, tuple[str, bool]] = {
     0: ("Български", True), 1: ("Čeština", True), 2: ("Dansk", True), 3: ("Deutsch", True),
     4: ("English", True), 5: ("Español", True), 6: ("Ελληνικά", True), 7: ("Français", True),
     8: ("Indonesia", True), 9: ("Italiano", True), 10: ("Magyar", True), 11: ("Nederlands", True),
     12: ("Norsk", True), 13: ("Polski", True), 14: ("Português (BR)", True),
     15: ("Português (PT)", True), 16: ("Русский", True), 17: ("Română", True),
-    18: ("Srpski", True), 19: ("Suomi", True), 20: ("Svenska", True), 21: ("Türkçe", True),
-    22: ("Українська", True), 23: ("عربي", True),
-    # Swapped after reading a real mainland-China Z 50: it reports region 1, whose
-    # locked set is {4, 30}, so langID 30 is 简体 (and 29, region 0, is 繁體).
+    18: ("Srpski", True), 19: ("Suomi", True), 20: ("Svenska", True),
+    22: ("Türkçe", True), 23: ("Українська", True), 32: ("عربي", True), 35: ("فارسی", True),
+    # 30 = 简体 / 29 = 繁體: a real mainland Z 50 reports region 1 = {4, 30}, so 30 = 简体.
     29: ("中文(繁體)", True), 30: ("中文(简体)", True),
 }
 

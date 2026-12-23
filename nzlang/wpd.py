@@ -374,6 +374,8 @@ def _write_flag_impl(value, commit):
             rc, p = cam.write(0x94FE, pkt_params(0xF02E, FLAG_OFFSET, 1), bytes([value]))
             if rc != 0x2001 or len(p) < 2 or p[1] != 1:
                 raise RuntimeError("write not acknowledged (WPD)")
+            if _read_block(cam)[FLAG_OFFSET] != value:
+                raise RuntimeError("readback mismatch after write; nothing committed (WPD)")
             if commit:
                 if not _ok(cam.send(0x94FD, pkt_params(0xF030))):
                     raise RuntimeError("commit failed (WPD)")

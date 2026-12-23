@@ -113,6 +113,10 @@ The app has three buttons for this:
 Unlock and Lock write to the camera, so they ask you to confirm, and they work only when nzlang is
 started with `--allow-commit`.
 
+On EXPEED 7 (the Nikon ZR), Preview may show nothing in the camera menu. One of the users who
+unlocked a ZR reported this, while Unlock still worked and the camera ended up with the full
+language menu. If Preview shows nothing on your camera, just use Unlock; Lock puts it back.
+
 ### Regions and their languages
 
 While the byte is `0`, the region code picks one of these 11 tables. English is in every region.
